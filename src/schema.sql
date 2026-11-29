@@ -456,6 +456,23 @@ CREATE TABLE IF NOT EXISTS fantasy_teams (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_fantasy_teams_name ON fantasy_teams(season, team_name COLLATE NOCASE);
 
+-- Fantasy League mini-leagues, run by an admin: named leagues per season, teams put in by hand.
+-- A team is in at most one mini-league (UNIQUE team_id). Deleting a league or a team removes the link only.
+CREATE TABLE IF NOT EXISTS fantasy_mini_leagues (
+  id INTEGER PRIMARY KEY,
+  season INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_fantasy_mini_leagues_name ON fantasy_mini_leagues(season, name COLLATE NOCASE);
+CREATE TABLE IF NOT EXISTS fantasy_mini_league_teams (
+  league_id INTEGER NOT NULL REFERENCES fantasy_mini_leagues(id) ON DELETE CASCADE,
+  team_id INTEGER NOT NULL UNIQUE REFERENCES fantasy_teams(id) ON DELETE CASCADE,
+  added_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_fantasy_mini_league_teams_league ON fantasy_mini_league_teams(league_id);
+
 -- Prize money (entered by hand by an admin, per event; never worked out from results).
 -- kind: 'place' (position 1, 2, 3 … ties = same position twice), 'ntp' (nearest the pin, label = hole), 'other' (label = e.g. Longest drive).
 CREATE TABLE IF NOT EXISTS prize_lines (

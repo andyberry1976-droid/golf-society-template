@@ -1,0 +1,7 @@
+<%# One mini-league table. Locals: league {id,name,rows}, scored (bool), mine (team id or null) %>
+<% const mineId = typeof mine !== 'undefined' ? mine : null; %>
+<% if (!scored) { %><p class="hint fl-mini-nopts" style="margin-top:8px">No points yet. The table fills in after the first event of the season.</p><% } %>
+<div class="xs" tabindex="0" role="region" aria-label="<%= league.name %> table"><table class="rt fl-mini-table" id="fl-mini-table-<%= league.id %>"><thead><tr><th class="r">Pos</th><th>Team</th><th>Manager</th><th class="r">Points</th></tr></thead><tbody>
+<% league.rows.forEach(function(r){ const me = mineId && r.team.id === mineId; %><tr<%- me ? ' class="fl-mini-me" aria-current="true"' : '' %>><td class="r" data-l="Pos"><%= scored ? (r.tied ? '=' : '') + r.pos : '–' %></td><td class="first" data-l="Team"><strong><%= r.team.team_name %></strong><%= me ? ' (you)' : '' %></td><td data-l="Manager"><%= r.team.manager_name %></td><td class="r" data-l="Points"><%= scored ? r.total : 'no points yet' %></td></tr><% }) %>
+<% if (!league.rows.length) { %><tr><td colspan="4">No teams in this mini-league yet.</td></tr><% } %>
+</tbody></table></div>

@@ -157,6 +157,18 @@ function fantasyBase(req) {
   const season = (prices && prices.season) || (q.currentSeason(req.app.locals.db) || {}).year || new Date().getFullYear();
   return { R: FL.rulesFor(prices, R), PP: places, prices, season };
 }
+// mini-league tables for a season (same points as the main table); ml = fantasy.monthly() if already worked out
+function miniTables(req, teams, ml) {
+  const db = req.app.locals.db; const { R, PP, season } = fantasyBase(req);
+  const all = teams || require('../lib/fantasy-admin').teams(db, season);
+  const m = ml !== undefined ? ml : (all.length ? require('../lib/fantasy').monthly(db, season, all, R, PP) : null);
+  return require('../lib/fantasy-mini').tables(db, season, all, m);
+}
+// the member's own mini-league: { league, scored } or { league: null, any } when they're not in one
+function myMini(req, teamId) {
+  const t = miniTables(req);
+  return { league: require('../lib/fantasy-mini').forTeam(t, teamId), scored: t.scored, any: t.leagues.length > 0, teamId };
+}
 function fantasyPage(req, res, extra = {}) {
   const db = req.app.locals.db; const FA = require('../lib/fantasy-admin');
   const { R, PP, prices, season } = fantasyBase(req);
@@ -165,9 +177,12 @@ function fantasyPage(req, res, extra = {}) {
   const isAdmin = !!(req.user && req.user.role === 'admin');
   const teams = FA.teams(db, season);
   const myTeam = req.user && season === require('../lib/fantasy').MEMBER_TEAM_SEASON ? { team: teams.find((t) => t.user_id === req.user.id) || null, lock: require('../lib/fantasy-lock').memberLock(db, season) } : null;
+  const ml = teams.length ? require('../lib/fantasy').monthly(db, season, teams, R, PP) : null;
+  const mini = miniTables(req, teams, ml);
+  if (myTeam) myTeam.mini = myTeam.team ? require('../lib/fantasy-mini').forTeam(mini, myTeam.team.id) : null;
   res.render('fantasy', {
-    myTeam,
-    title: 'Fantasy League', active: 'fantasy', R, PP, prices: shown, teams, isAdmin, season, ml: teams.length ? require('../lib/fantasy').monthly(db, season, teams, R, PP) : null,
+    myTeam, mini,
+    title: 'Fantasy League', active: 'fantasy', R, PP, prices: shown, teams, isAdmin, season, ml,
     fa: isAdmin ? { season, members: db.prepare("SELECT id, name FROM users WHERE status='active' ORDER BY name").all(), errors: {}, values: {}, form: null, ...extra } : null,
   });
 }
@@ -206,11 +221,11 @@ function memberTarget(req, res) {
   const row = db.prepare('SELECT id FROM fantasy_teams WHERE season=? AND user_id=? ORDER BY id LIMIT 1').get(base.season, req.user.id);
   return { ...base, team: row ? require('../lib/fantasy-admin').getTeam(db, base.season, row.id) : null, lock: require('../lib/fantasy-lock').memberLock(db, base.season) };
 }
-const lockedPage = (req, res, t, status = 200) => res.status(status).render('fantasy-my-team-locked', { title: 'Teams locked', active: 'fantasy', season: t.season, team: t.team, lock: t.lock });
+const lockedPage = (req, res, t, status = 200) => res.status(status).render('fantasy-my-team-locked', { title: 'Teams locked', active: 'fantasy', season: t.season, team: t.team, lock: t.lock, myMini: t.team ? myMini(req, t.team.id) : null });
 function myTeamPage(req, res, t, { values = null, errors = {} } = {}) {
   const players = require('../lib/fantasy-admin').pool(req.app.locals.db, t.season, t.prices);
   const v = values || (t.team ? { team_name: t.team.team_name, slots: t.team.picks.map((p) => p.name), captain: t.team.captain } : {});
-  res.render('fantasy-my-team', { title: t.team ? 'Change my team' : 'Pick my team', active: 'fantasy', R: t.R, season: t.season, players, team: t.team, values: v, errors });
+  res.render('fantasy-my-team', { title: t.team ? 'Change my team' : 'Pick my team', active: 'fantasy', R: t.R, season: t.season, players, team: t.team, values: v, errors, myMini: t.team ? myMini(req, t.team.id) : null });
 }
 router.get('/fantasy-league/my-team', requireLogin, wrap((req, res) => {
   const t = memberTarget(req, res); if (!t) return;
@@ -236,6 +251,45 @@ router.post('/fantasy-league/admin/teams/:id(\\d+)/delete', faAdmin, wrap((req, 
   if (!r.ok) { req.flash('err', r.error); return res.redirect('/fantasy-league#fl-admin'); }
   q.audit(db, req.user.id, 'fantasy_remove_team', `${season}: "${r.row.team_name}" (${r.row.manager_name})`);
   req.flash('ok', `Removed team “${r.row.team_name}”.`); res.redirect('/fantasy-league#fl-admin');
+}));
+
+// ---- Fantasy League mini-leagues: run by an admin (create, rename, delete, put teams in by hand); tables are as public as the main table ----
+const miniBack = (req, res, type, msg) => { req.flash(type, msg); res.redirect('/fantasy-league#fl-mini-admin'); };
+router.post('/fantasy-league/admin/mini-leagues', faAdmin, wrap((req, res) => {
+  const db = req.app.locals.db; const FM = require('../lib/fantasy-mini'); const { season } = fantasyBase(req);
+  const r = FM.create(db, season, req.body.name, req.user.id);
+  if (!r.ok) return miniBack(req, res, 'err', 'Mini-league not created: ' + r.error + '.');
+  q.audit(db, req.user.id, 'fantasy_mini_create', `${season}: mini-league ${r.row.id} "${r.row.name}"`);
+  miniBack(req, res, 'ok', `Created the mini-league “${r.row.name}”. Now put teams in it.`);
+}));
+router.post('/fantasy-league/admin/mini-leagues/assign', faAdmin, wrap((req, res) => {
+  const db = req.app.locals.db; const FM = require('../lib/fantasy-mini'); const { season } = fantasyBase(req);
+  const r = FM.assign(db, season, req.body.team_id, req.body.league_id);
+  if (!r.ok) return miniBack(req, res, 'err', r.error);
+  const what = !r.to ? `took “${r.team.team_name}” out of ${r.from.name}` : r.from ? `moved “${r.team.team_name}” from ${r.from.name} to ${r.to.name}` : `put “${r.team.team_name}” in ${r.to.name}`;
+  q.audit(db, req.user.id, 'fantasy_mini_assign', `${season}: team ${r.team.id} ${r.from ? 'from ' + r.from.id : ''} ${r.to ? 'to ' + r.to.id : 'removed'}`.replace(/\s+/g, ' '));
+  miniBack(req, res, 'ok', what.charAt(0).toUpperCase() + what.slice(1) + '.');
+}));
+router.post('/fantasy-league/admin/mini-leagues/:id(\\d+)/rename', faAdmin, wrap((req, res) => {
+  const db = req.app.locals.db; const FM = require('../lib/fantasy-mini'); const { season } = fantasyBase(req);
+  const r = FM.rename(db, season, req.params.id, req.body.name);
+  if (!r.ok) return miniBack(req, res, 'err', 'Not renamed: ' + r.error + '.');
+  q.audit(db, req.user.id, 'fantasy_mini_rename', `${season}: mini-league ${r.row.id} "${r.before.name}" -> "${r.row.name}"`);
+  miniBack(req, res, 'ok', `Renamed “${r.before.name}” to “${r.row.name}”.`);
+}));
+router.post('/fantasy-league/admin/mini-leagues/:id(\\d+)/delete', faAdmin, wrap((req, res) => {
+  const db = req.app.locals.db; const FM = require('../lib/fantasy-mini'); const { season } = fantasyBase(req);
+  const r = FM.remove(db, season, req.params.id);
+  if (!r.ok) return miniBack(req, res, 'err', r.error);
+  q.audit(db, req.user.id, 'fantasy_mini_delete', `${season}: mini-league ${r.row.id} "${r.row.name}" (${r.teams} teams unassigned)`);
+  miniBack(req, res, 'ok', `Deleted the mini-league “${r.row.name}”.` + (r.teams ? ` Its ${r.teams} team${r.teams === 1 ? ' is' : 's are'} unassigned again (the teams themselves are untouched).` : ''));
+}));
+router.get('/fantasy-league/mini-leagues/:id(\\d+)', wrap((req, res) => {
+  const db = req.app.locals.db; const { season } = fantasyBase(req);
+  const t = miniTables(req); const league = t.leagues.find((l) => l.id === Number(req.params.id));
+  if (!league) return res.status(404).render('error', { title: 'Not found', code: 404, message: 'There’s no mini-league with that link. Try the Fantasy League page.' });
+  const mine = req.user ? (db.prepare('SELECT id FROM fantasy_teams WHERE season=? AND user_id=?').get(season, req.user.id) || {}).id || null : null;
+  res.render('fantasy-mini', { title: `${league.name} · Fantasy League ${season}`, active: 'fantasy', season, league, scored: t.scored, size: t.size, mine, others: t.leagues.filter((l) => l.id !== league.id).map((l) => ({ id: l.id, name: l.name })) });
 }));
 
 router.get('/rules', wrap((req, res) => {

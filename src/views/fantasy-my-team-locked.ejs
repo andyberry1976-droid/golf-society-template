@@ -6,6 +6,7 @@
     <p style="margin-top:8px;font-weight:700">Teams locked at <%= lock.text %> (UK time), the first tee time of the season<%= lock.event ? ': ' + lock.event.title : '' %>.</p>
     <% if (team) { %><p style="margin-top:10px"><strong><%= team.team_name %></strong> · £<%= team.cost.toFixed(1) %>m</p>
       <p style="margin-top:6px"><%= team.picks.map(function(p){ return p.name + (p.name === team.captain ? ' (C)' : ''); }).join(', ') %></p>
+      <% if (typeof myMini !== 'undefined' && myMini) { %><%- include('partials/fantasy-my-mini', { mm: myMini }) %><% } %>
     <% } else { %><p class="hint" style="margin-top:8px">You didn’t pick a team before the lock. If you think you should be in, have a word with an admin.</p><% } %>
     <p style="margin-top:14px"><a class="btn btn-yl" href="/fantasy-league">Back to the Fantasy League</a></p>
   </section>

@@ -1,0 +1,15 @@
+<%- include('partials/head') %>
+<%- include('partials/pagehero', {eyebrow: 'Fantasy League ' + season + ' · Mini-league', heading: league.name, lead: 'Same points as the main league table (captain doubled). Bragging rights only.', doodle: 's-flag'}) %>
+<div class="page-body"><div class="wrap lift stack">
+  <section class="card" aria-labelledby="fl-mini-h" id="fl-mini-page"><h2 id="fl-mini-h"><%= league.name %> (<%= league.count %> team<%= league.count === 1 ? '' : 's' %>)</h2>
+    <%- include('partials/fantasy-mini-table', { league: league, scored: scored, mine: mine }) %>
+    <p class="hint" style="margin-top:10px">Points are each team’s season total from the main Fantasy League table. Each event uses the squad and captain in place at its tee time.</p>
+    <p style="margin-top:14px"><a class="btn btn-yl" href="/fantasy-league">Back to the Fantasy League</a></p>
+  </section>
+  <% if (others.length) { %>
+  <section class="card" aria-labelledby="fl-mini-others"><h2 id="fl-mini-others">Other mini-leagues</h2>
+    <ul class="people" style="margin-top:8px"><% others.forEach(function(o){ %><li><a href="/fantasy-league/mini-leagues/<%= o.id %>"><%= o.name %></a></li><% }) %></ul>
+  </section>
+  <% } %>
+</div></div>
+<%- include('partials/foot') %>

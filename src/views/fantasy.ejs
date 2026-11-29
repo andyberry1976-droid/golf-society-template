@@ -13,6 +13,7 @@
     <p class="hint"><%= mt ? 'Only you (and the admin) can change your team.' : 'Pick ' + R.squad + ' golfers within £' + R.budget + 'm and choose a captain. Your team is linked to your member profile and goes straight into the league.' %></p>
       <% if (lk.text) { %><p class="hint" id="fl-my-team-until" style="font-weight:700">Changes allowed until <%= lk.text %> (UK time), the first tee time of the season.</p><% } %>
     <% } %>
+    <% if (mt && typeof mini !== 'undefined' && mini) { %><%- include('partials/fantasy-my-mini', { mm: { league: myTeam.mini, scored: mini.scored, any: mini.leagues.length > 0, teamId: mt.id } }) %><% } %>
   </section>
   <% } %>
   <% if (prices && prices.players.length) { %>
@@ -41,6 +42,12 @@
     <div class="xs" tabindex="0" role="region" aria-label="<%= s.team.team_name %> squad by month"><table class="gt fl-sq"><thead><tr><th class="st">Player</th><% ml.months.forEach(function(m){ %><th><%= m.label %></th><% }) %><th>Total</th></tr></thead><tbody>
     <% s.players.forEach(function(p){ %><tr><th class="st" scope="row"><%= p.name %><%= p.captain ? ' (C)' : '' %></th><% p.months.forEach(function(v){ %><td class="<%= v == null ? 'nil' : '' %>"><%= v == null ? '–' : v %></td><% }) %><td class="tot"><%= p.total %></td></tr><% }) %>
     </tbody></table></div><% }) %></section>
+  <% } %>
+  <% if (typeof mini !== 'undefined' && mini && mini.leagues.length) { %>
+  <section class="card" aria-labelledby="fl-mini" id="fl-mini-list"><h2 id="fl-mini">Mini-leagues <%= season %></h2>
+    <p style="margin-top:8px;font-weight:700">Teams are also split into small mini-leagues, ranked on the same points as the main table.<% if (!mini.scored) { %> No points yet: the tables fill in after the first event.<% } %></p>
+    <ul class="people" style="margin-top:10px"><% mini.leagues.forEach(function(l){ %><li><a href="/fantasy-league/mini-leagues/<%= l.id %>"><strong><%= l.name %></strong></a> · <%= l.count %> team<%= l.count === 1 ? '' : 's' %><% if (mini.scored && l.rows.length) { %> · leader: <%= l.rows.filter(function(r){ return r.pos === 1; }).map(function(r){ return r.team.team_name; }).join(', ') %><% } %></li><% }) %></ul>
+  </section>
   <% } %>
   <% if (isAdmin && fa) { const pl = (prices && prices.players) || []; const er = fa.errors || {}; const vv = fa.values || {}; const pv = fa.form === 'player' ? vv : {}; const tv = fa.form === 'team' ? vv : {}; const tp = tv.slots || tv.picks || []; %>
   <section class="card" id="fl-admin" aria-labelledby="fl-ad"><h2 id="fl-ad">Admin: add players <span class="badge">Admin only</span></h2>
@@ -79,6 +86,39 @@
       <form method="post" action="/fantasy-league/admin/teams/<%= t.id %>/delete" style="display:inline"><%- include('partials/csrf') %><button class="btn btn-wh btn-sm">Remove team</button></form></li><% }) %></ul>
     <% } %>
   </section>
+  <% if (typeof mini !== 'undefined' && mini) { const opts = mini.leagues; %>
+  <section class="card" id="fl-mini-admin" aria-labelledby="fl-mini-ad"><h2 id="fl-mini-ad">Admin: mini-leagues <span class="badge">Admin only</span></h2>
+    <p class="hint" style="margin-top:6px">Create the mini-leagues, then put each team in one by hand. Leagues are normally <%= mini.size %> teams, but any size works. A team can only be in one mini-league. Members see their own mini-league on My team and on this page; the tables use the same points as the main table.</p>
+    <form class="form" method="post" action="/fantasy-league/admin/mini-leagues" style="margin-top:12px" id="fl-mini-create"><%- include('partials/csrf') %>
+      <div class="fld"><label for="fl-mini-name">New mini-league name</label><input class="in" id="fl-mini-name" name="name" maxlength="40" required placeholder="e.g. League A"></div>
+      <button class="btn btn-pk btn-sm">Create mini-league</button>
+    </form>
+    <% if (!opts.length) { %><p class="hint" style="margin-top:12px" id="fl-mini-empty">No mini-leagues yet.</p><% } %>
+    <% opts.forEach(function(l){ %>
+    <div class="fl-mini-ad" id="fl-mini-ad-<%= l.id %>" style="margin-top:18px;border-top:2px solid var(--line, #ddd);padding-top:12px">
+      <h3><a href="/fantasy-league/mini-leagues/<%= l.id %>"><%= l.name %></a> · <%= l.count %> team<%= l.count === 1 ? '' : 's' %></h3>
+      <% if (l.warn) { %><p class="hint fl-mini-warn" style="margin-top:4px"><span class="badge warn">Heads up</span> This league has <%= l.count %> team<%= l.count === 1 ? '' : 's' %>; leagues are normally <%= mini.size %>. That’s fine if it’s on purpose.</p><% } %>
+      <% if (l.rows.length) { %><ul class="people" style="margin-top:8px"><% l.rows.forEach(function(r){ %><li style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span><%= r.team.team_name %> (<%= r.team.manager_name %>)</span>
+        <% if (opts.length > 1) { %><form method="post" action="/fantasy-league/admin/mini-leagues/assign" style="display:inline-flex;gap:6px;align-items:center"><%- include('partials/csrf') %><input type="hidden" name="team_id" value="<%= r.team.id %>">
+          <label class="sr-only" for="fl-mv-<%= r.team.id %>">Move <%= r.team.team_name %> to</label><select class="in" id="fl-mv-<%= r.team.id %>" name="league_id" style="width:auto"><% opts.filter(function(o){ return o.id !== l.id; }).forEach(function(o){ %><option value="<%= o.id %>"><%= o.name %></option><% }) %></select>
+          <button class="btn btn-yl btn-sm">Move</button></form><% } %>
+        <form method="post" action="/fantasy-league/admin/mini-leagues/assign" style="display:inline"><%- include('partials/csrf') %><input type="hidden" name="team_id" value="<%= r.team.id %>"><input type="hidden" name="league_id" value=""><button class="btn btn-wh btn-sm">Take out</button></form></li><% }) %></ul><% } %>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center">
+        <form method="post" action="/fantasy-league/admin/mini-leagues/<%= l.id %>/rename" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:100%"><%- include('partials/csrf') %><label class="sr-only" for="fl-rn-<%= l.id %>">New name for <%= l.name %></label><input class="in" id="fl-rn-<%= l.id %>" name="name" maxlength="40" required value="<%= l.name %>" style="width:auto;flex:1 1 140px;min-width:0;max-width:240px"><button class="btn btn-yl btn-sm">Rename</button></form>
+        <form method="post" action="/fantasy-league/admin/mini-leagues/<%= l.id %>/delete" style="display:inline"><%- include('partials/csrf') %><button class="btn btn-wh btn-sm">Delete league</button></form>
+      </div>
+    </div>
+    <% }) %>
+    <div style="margin-top:18px" id="fl-mini-unassigned"><h3>Not in a mini-league (<%= mini.unassigned.length %>)</h3>
+      <% if (!mini.unassigned.length) { %><p class="hint"><%= teams.length ? 'Every team is in a mini-league.' : 'No teams entered yet.' %></p>
+      <% } else if (!opts.length) { %><p class="hint">Create a mini-league first, then put these teams in.</p><ul class="people" style="margin-top:8px"><% mini.unassigned.forEach(function(t){ %><li><%= t.team_name %> (<%= t.manager_name %>)</li><% }) %></ul>
+      <% } else { %><ul class="people" style="margin-top:8px"><% mini.unassigned.forEach(function(t){ %><li style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span><%= t.team_name %> (<%= t.manager_name %>)</span>
+        <form method="post" action="/fantasy-league/admin/mini-leagues/assign" style="display:inline-flex;gap:6px;align-items:center"><%- include('partials/csrf') %><input type="hidden" name="team_id" value="<%= t.id %>">
+          <label class="sr-only" for="fl-as-<%= t.id %>">Mini-league for <%= t.team_name %></label><select class="in" id="fl-as-<%= t.id %>" name="league_id" style="width:auto"><% opts.forEach(function(o){ %><option value="<%= o.id %>"><%= o.name %> (<%= o.count %>)</option><% }) %></select>
+          <button class="btn btn-pk btn-sm">Put in league</button></form></li><% }) %></ul><% } %>
+    </div>
+  </section>
+  <% } %>
   <% } %>
   <section class="card" aria-labelledby="fl-h"><h2 id="fl-h">How it’ll work <span class="badge">Coming in 2027</span></h2>
     <ul class="rules">

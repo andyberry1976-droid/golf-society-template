@@ -726,3 +726,4 @@ table.rc-pl{width:100%;margin-top:6px}
 .cpz-list li:last-child{border-bottom:0}
 .cpz-list strong{font:400 22px/1 var(--f-d);color:var(--pk-t,var(--pk));white-space:nowrap}
 .cpz-kitty .cpz-list{max-width:420px}
+.fl-mini-table tr.fl-mini-me td{background:#fff3b8}

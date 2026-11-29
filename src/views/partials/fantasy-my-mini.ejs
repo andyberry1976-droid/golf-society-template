@@ -1,0 +1,9 @@
+<%# The member's own mini-league panel. Locals: mm = { league, scored, any, teamId } %>
+<% if (mm && mm.league) { %>
+<div class="fl-my-mini" id="fl-my-mini" style="margin-top:16px"><h3>My mini-league: <%= mm.league.name %></h3>
+  <%- include('fantasy-mini-table', { league: mm.league, scored: mm.scored, mine: mm.teamId }) %>
+  <p style="margin-top:10px"><a class="btn btn-yl btn-sm" href="/fantasy-league/mini-leagues/<%= mm.league.id %>" id="fl-my-mini-link">Open <%= mm.league.name %></a></p>
+</div>
+<% } else if (mm && mm.any) { %>
+<p class="hint" id="fl-my-mini-none" style="margin-top:12px">You’re not in a mini-league yet. The admin puts teams into mini-leagues.</p>
+<% } %>
