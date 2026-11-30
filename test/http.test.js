@@ -19,7 +19,7 @@ async function setup(over) {
 test('public pages render for anonymous visitors', async (t) => {
   const s = await setup(); t.after(s.close);
   const c = s.anon();
-  for (const p of ['/', '/events', `/events/${s.ev}`, '/players', `/players/${s.ids[0]}`, '/standings', '/records', '/honours', '/awards', '/login', '/join', '/healthz']) {
+  for (const p of ['/', '/events', '/calendar', `/events/${s.ev}`, '/players', `/players/${s.ids[0]}`, '/standings', '/records', '/honours', '/awards', '/login', '/join', '/healthz']) {
     const r = await c.get(p);
     assert.equal(r.status, 200, p);
   }
@@ -258,7 +258,7 @@ test('members-only mode hides content from visitors', async (t) => {
   const v = s.anon();
   assert.equal((await v.get('/')).status, 200);
   assert.equal((await v.get('/join')).status, 200);
-  for (const p of ['/events', '/players', '/standings', '/records']) assert.equal((await v.get(p)).status, 302, p);
+  for (const p of ['/events', '/calendar', '/players', '/standings', '/records']) assert.equal((await v.get(p)).status, 302, p);
   const m = await s.as(2);
   assert.equal((await m.get('/players')).status, 200);
 });

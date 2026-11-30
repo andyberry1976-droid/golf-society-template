@@ -54,6 +54,14 @@ function pastEvents(db, { seasonId = null, limit = 100 } = {}) {
     AND (? IS NULL OR e.season_id=?) ORDER BY e.event_date DESC, e.id DESC LIMIT ?`).all(today(), seasonId, seasonId, limit).map(decorate);
 }
 
+function eventsInRange(db, start, end) {
+  return db.prepare(EVENT_SELECT + ` WHERE e.event_date<=? AND COALESCE(e.end_date,e.event_date)>=? ORDER BY e.event_date, e.tee_time, e.id`).all(end, start).map(decorate);
+}
+
+function eventDateSpans(db) {
+  return db.prepare('SELECT event_date, end_date FROM events').all();
+}
+
 function myRsvps(db, userId) {
   const m = new Map();
   if (!userId) return m;
@@ -84,4 +92,4 @@ function audit(db, userId, action, detail) {
   db.prepare('INSERT INTO audit_log(user_id,action,detail) VALUES (?,?,?)').run(userId || null, action, detail ? String(detail).slice(0, 500) : null);
 }
 
-module.exports = { today, seasons, currentSeason, pickSeason, getEvent, upcomingEvents, pastEvents, myRsvps, eventResults, latestResultEvent, activeMembers, listCourses, audit, decorate, EVENT_SELECT };
+module.exports = { today, seasons, currentSeason, pickSeason, getEvent, upcomingEvents, pastEvents, eventsInRange, eventDateSpans, myRsvps, eventResults, latestResultEvent, activeMembers, listCourses, audit, decorate, EVENT_SELECT };

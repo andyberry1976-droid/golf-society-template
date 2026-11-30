@@ -4,7 +4,7 @@
 // Data is never touched, so switching back on restores everything.
 const FEATURES = [
   { key: 'rsvp', label: 'RSVPs & waitlist', hint: 'RSVP buttons, places left, who’s in and the waitlist on events.', paths: [/^\/events\/\d+\/rsvp(-admin)?$/] },
-  { key: 'events', label: 'Events list', hint: 'The Events pages and the upcoming events on the home page.', paths: [/^\/events(\/|$)/, /^\/admin\/events(\/|$)/] },
+  { key: 'events', label: 'Events list', hint: 'The Events pages, the month calendar, and the upcoming events on the home page.', paths: [/^\/events(\/|$)/, /^\/calendar$/, /^\/admin\/events(\/|$)/] },
   { key: 'oom', label: 'Order of Merit', paths: [/^\/standings$/, /^\/admin\/seasons(\/|$)/] },
   { key: 'birdie', label: 'Birdie League', paths: [/^\/birdie-league$/] },
   { key: 'fedex', label: 'FedEx Cup', paths: [/^\/fedex$/] },

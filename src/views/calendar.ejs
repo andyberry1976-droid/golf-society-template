@@ -1,0 +1,64 @@
+<%- include('partials/head') %>
+<%- include('partials/pagehero', {eyebrow: 'The calendar', heading: 'Events calendar', lead: 'Scroll month by month to see dates, courses and tee times. Tap an event for the full details.', doodle: 's-flag'}) %>
+<div class="page-body"><div class="wrap lift">
+  <p class="actions staff-bar" style="margin-bottom:18px;gap:8px"><a class="btn btn-wh btn-sm" href="/events">Events list</a><% if (isStaff) { %><a class="btn btn-pk btn-sm" href="/admin/events/new">+ New event</a><a class="btn btn-wh btn-sm" href="/admin/events">Manage events</a><% } %></p>
+
+  <div class="cal-toolbar">
+    <h2 class="h2" id="cal-month" style="font-size:clamp(30px,7vw,46px);margin:0"><%= month.label.split(' ')[0] %> <u><%= month.year %></u></h2>
+    <nav class="actions" aria-label="Change month">
+      <a class="btn btn-wh btn-sm" href="/calendar?month=<%= month.prev.key %>" rel="prev">Previous</a>
+      <a class="btn btn-yl btn-sm" href="/calendar"<%- month.isCurrent ? ' aria-current="date"' : '' %>>Today</a>
+      <a class="btn btn-wh btn-sm" href="/calendar?month=<%= month.next.key %>" rel="next">Next</a>
+    </nav>
+  </div>
+
+  <% if (jump.prev || jump.next) { %>
+  <p class="cal-jump"><% if (jump.prev) { %><a class="btn btn-wh btn-sm" href="/calendar?month=<%= jump.prev.key %>">← <%= jump.prev.label %></a><% } %><% if (jump.next) { %><a class="btn btn-pk btn-sm" href="/calendar?month=<%= jump.next.key %>"><%= month.eventCount ? 'Next events: ' : 'Next event: ' %><%= jump.next.label %> →</a><% } %></p>
+  <% } %>
+
+  <% if (!month.eventCount) { %><p class="empty cal-empty">No events in <%= month.label %>.</p><% } %>
+
+  <ol class="cal-agenda">
+    <% month.agenda.forEach(function(day){ %>
+    <li<%- day.isToday ? ' class="today"' : '' %>>
+      <h3><time datetime="<%= day.iso %>"><%= dateLong(day.iso) %></time><% if (day.isToday) { %> <span class="chip" style="margin:0 0 0 6px">Today</span><% } %></h3>
+      <div class="cal-ag-list">
+        <% day.events.forEach(function(e){ %>
+        <a class="cal-ev<%= e.status==='cancelled' ? ' cancelled' : '' %>" href="/events/<%= e.id %>">
+          <b><%= e.title %></b>
+          <span class="meta"><%= e.course_name || 'Course TBC' %> · <%= e.tee_time %></span>
+          <% if (e.status==='cancelled') { %><span class="sr">Cancelled</span><% } %>
+        </a>
+        <% }) %>
+      </div>
+    </li>
+    <% }) %>
+  </ol>
+
+  <div class="cal-grid-wrap">
+    <div class="cal-grid" role="grid" aria-labelledby="cal-month">
+      <% ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(function(d){ %><div class="cal-dow" role="columnheader"><%= d %></div><% }) %>
+      <% month.weeks.forEach(function(week){ week.forEach(function(day){ %>
+      <div class="cal-day<%= day.inMonth ? '' : ' out' %><%= day.isToday ? ' today' : '' %>" role="gridcell" aria-label="<%= dateLong(day.iso) %><%= day.events.length ? ', ' + day.events.length + (day.events.length===1 ? ' event' : ' events') : '' %>"<%- day.isToday ? ' aria-current="date"' : '' %>>
+        <span class="num"><%= day.date %></span>
+        <% day.events.forEach(function(e){ %>
+        <a class="cal-ev<%= e.status==='cancelled' ? ' cancelled' : '' %>" href="/events/<%= e.id %>" title="<%= e.title %> — <%= e.course_name || 'Course TBC' %>, <%= e.tee_time %><%= e.status==='cancelled' ? ' (cancelled)' : '' %>">
+          <b><%= e.title %></b>
+          <span class="meta"><%= e.course_name || 'Course TBC' %> · <%= e.tee_time %></span>
+          <% if (e.status==='cancelled') { %><span class="sr">Cancelled</span><% } %>
+        </a>
+        <% }) %>
+      </div>
+      <% }) }) %>
+    </div>
+  </div>
+
+  <nav class="cal-footnav" aria-label="Change month">
+    <div class="actions">
+      <a class="btn btn-wh btn-sm" href="/calendar?month=<%= month.prev.key %>" rel="prev">Previous</a>
+      <a class="btn btn-yl btn-sm" href="/calendar">Today</a>
+      <a class="btn btn-wh btn-sm" href="/calendar?month=<%= month.next.key %>" rel="next">Next</a>
+    </div>
+  </nav>
+</div></div>
+<%- include('partials/foot') %>

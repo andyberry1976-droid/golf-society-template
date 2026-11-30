@@ -7,6 +7,7 @@ const { wrap } = require('../lib/guards');
 const rsvpLib = require('../lib/rsvp');
 const H = require('../lib/handicap');
 const CompPrizes = require('../lib/comp-prizes');
+const cal = require('../lib/calendar');
 
 const router = express.Router();
 
@@ -47,6 +48,24 @@ router.get('/events', wrap((req, res) => {
     seasons: all, selSeason: sel, rsvps: q.myRsvps(db, req.user && req.user.id),
   });
 }));
+
+router.get('/calendar', wrap((req, res) => {
+  const db = req.app.locals.db;
+  const parsed = cal.parseMonth(req.query.month);
+  if (req.query.month !== undefined && String(req.query.month) !== '' && !parsed.fromQuery) {
+    return res.redirect('/calendar');
+  }
+  const range = cal.monthRange(parsed.year, parsed.month);
+  const events = q.eventsInRange(db, range.start, range.end);
+  const month = cal.buildMonth(parsed.year, parsed.month, events);
+  const jumpRaw = cal.adjacentMonthsWithEvents(q.eventDateSpans(db), month.key);
+  const jump = {
+    prev: jumpRaw.prev ? { key: jumpRaw.prev, label: cal.monthLabel(jumpRaw.prev) } : null,
+    next: jumpRaw.next ? { key: jumpRaw.next, label: cal.monthLabel(jumpRaw.next) } : null,
+  };
+  res.render('calendar', { title: month.label, active: 'calendar', month, jump });
+}));
+
 
 router.get('/events/:id(\\d+)', wrap((req, res) => {
   const db = req.app.locals.db;
