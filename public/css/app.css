@@ -763,3 +763,16 @@ table.rc-pl{width:100%;margin-top:6px}
 @media(min-width:1100px){
   .cal-day{min-height:132px}
 }
+
+/* Playing groups / tee sheet on the event page */
+.tee-sheet{display:grid;gap:14px;margin-top:14px}
+.tee-group{border:3px solid var(--ink);border-radius:var(--r);padding:12px 14px;background:#fff;min-width:0}
+.tee-group h3{margin:0 0 8px;font:400 20px/1.2 var(--f-d);display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.tee-group .tee-when{font:800 15px/1.2 var(--f-b, inherit);color:var(--mute)}
+.tee-group .people{margin:8px 0 0}
+@media(min-width:720px){
+  .tee-sheet{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:1100px){
+  .tee-sheet{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+}

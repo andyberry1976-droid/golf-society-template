@@ -55,6 +55,7 @@ function remove(db, eventId, userId) {
     out.rsvp = db.prepare('SELECT status FROM rsvps WHERE event_id=? AND user_id=?').get(eventId, userId) || null;
     db.prepare('DELETE FROM results WHERE event_id=? AND user_id=?').run(eventId, userId);
     db.prepare('DELETE FROM comp_scores WHERE event_id=? AND user_id=?').run(eventId, userId);
+    require('./groups').ungroupUser(db, eventId, userId);
     db.prepare('DELETE FROM event_players WHERE event_id=? AND user_id=?').run(eventId, userId);
     if (out.rsvp) require('./rsvp').removeRsvp(db, eventId, userId); // frees the place (promotes the waitlist)
     // no results left: a completed event goes back to scheduled (same as clearing results)

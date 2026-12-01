@@ -359,11 +359,12 @@ router.get('/events/:id(\\d+)/edit', wrap((req, res) => {
   const db = req.app.locals.db;
   const ev = db.prepare('SELECT * FROM events WHERE id=?').get(Number(req.params.id));
   if (!ev) return res.status(404).render('error', { title: 'Not found', code: 404, message: 'No such event.' });
-  render(res, 'event-form', { ...eventFormData(db, { ...ev, end_date: ev.end_date || ev.event_date, cost: ev.cost_pence ? (ev.cost_pence / 100).toFixed(2).replace(/\.00$/, '') : '', capacity: ev.capacity ?? '', honour_category_id: ev.honour_category_id || '' }, {}, ev), field: Field.list(db, ev.id), candidates: Field.candidates(db, ev.id), pz: prizeSection(req, ev.id) });
+  render(res, 'event-form', { ...eventFormData(db, { ...ev, end_date: ev.end_date || ev.event_date, cost: ev.cost_pence ? (ev.cost_pence / 100).toFixed(2).replace(/\.00$/, '') : '', capacity: ev.capacity ?? '', honour_category_id: ev.honour_category_id || '' }, {}, ev), field: Field.list(db, ev.id), candidates: Field.candidates(db, ev.id), groups: ev ? Groups.list(db, ev.id) : [], pz: prizeSection(req, ev.id) });
 }));
 
 // ---- Event field: add / remove players (same staff permission as editing the event) ----------
 const Field = require('../lib/field');
+const Groups = require('../lib/groups');
 const fmtH = (h) => (h == null ? 'no handicap' : `hcp ${Number(h).toFixed(1)}`);
 router.post('/events/:id(\\d+)/players', wrap((req, res) => {
   const db = req.app.locals.db;
@@ -399,6 +400,85 @@ router.post('/events/:id(\\d+)/players/:uid(\\d+)/remove', wrap((req, res) => {
   res.redirect(`/admin/events/${id}/edit#players`);
 }));
 
+// ---- Event playing groups / tee sheet (same staff permission as the field) ----------
+const groupRedirect = (id) => `/admin/events/${id}/edit#groups`;
+router.post('/events/:id(\\d+)/groups', wrap((req, res) => {
+  const db = req.app.locals.db;
+  const id = Number(req.params.id);
+  const ev = db.prepare('SELECT id, title FROM events WHERE id=?').get(id);
+  if (!ev) return res.status(404).render('error', { title: 'Not found', code: 404, message: 'No such event.' });
+  try {
+    const g = Groups.create(db, id, { teeTime: req.body.tee_time, userIds: req.body.user_ids, actorId: req.user.id });
+    const saved = Groups.list(db, id).find((x) => x.id === g.id);
+    const n = saved ? saved.players.length : 0;
+    const names = saved && saved.players.length ? ': ' + saved.players.map((p) => p.name).join(', ') : '';
+    Q.audit(db, req.user.id, 'event_add_group', `event ${id} "${ev.title}": group ${g.position}${g.tee_time ? ' tee ' + g.tee_time : ''} (${n} player${n === 1 ? '' : 's'})${names}`);
+    req.flash('ok', `Group ${g.position} added${g.tee_time ? ' · tee ' + g.tee_time : ''}.`);
+  } catch (e) {
+    if (e.code === 'INVALID') { req.flash('err', e.message); return res.redirect(groupRedirect(id)); }
+    throw e;
+  }
+  res.redirect(groupRedirect(id));
+}));
+router.post('/events/:id(\\d+)/groups/:gid(\\d+)', wrap((req, res) => {
+  const db = req.app.locals.db;
+  const id = Number(req.params.id); const gid = Number(req.params.gid);
+  const ev = db.prepare('SELECT id, title FROM events WHERE id=?').get(id);
+  if (!ev) return res.status(404).render('error', { title: 'Not found', code: 404, message: 'No such event.' });
+  try {
+    Groups.update(db, id, gid, { teeTime: req.body.tee_time, userIds: req.body.user_ids, actorId: req.user.id });
+    const g = Groups.list(db, id).find((x) => x.id === gid);
+    Q.audit(db, req.user.id, 'event_update_group', `event ${id} "${ev.title}": group ${g ? g.position : gid}${g && g.tee_time ? ' tee ' + g.tee_time : ''}${g ? ' (' + g.players.map((p) => p.name).join(', ') + ')' : ''}`);
+    req.flash('ok', g ? `Group ${g.position} saved.` : 'Group saved.');
+  } catch (e) {
+    if (e.code === 'NOTFOUND') return res.status(404).render('error', { title: 'Not found', code: 404, message: 'No such group.' });
+    if (e.code === 'INVALID') { req.flash('err', e.message); return res.redirect(groupRedirect(id)); }
+    throw e;
+  }
+  res.redirect(groupRedirect(id));
+}));
+router.post('/events/:id(\\d+)/groups/:gid(\\d+)/delete', wrap((req, res) => {
+  const db = req.app.locals.db;
+  const id = Number(req.params.id); const gid = Number(req.params.gid);
+  const ev = db.prepare('SELECT id, title FROM events WHERE id=?').get(id);
+  if (!ev) return res.status(404).render('error', { title: 'Not found', code: 404, message: 'No such event.' });
+  try {
+    const g = Groups.remove(db, id, gid);
+    Q.audit(db, req.user.id, 'event_delete_group', `event ${id} "${ev.title}": group ${g.position} deleted`);
+    req.flash('ok', `Group ${g.position} deleted.`);
+  } catch (e) {
+    if (e.code === 'NOTFOUND') return res.status(404).render('error', { title: 'Not found', code: 404, message: 'No such group.' });
+    throw e;
+  }
+  res.redirect(groupRedirect(id));
+}));
+router.post('/events/:id(\\d+)/groups/:gid(\\d+)/move', wrap((req, res) => {
+  const db = req.app.locals.db;
+  const id = Number(req.params.id); const gid = Number(req.params.gid);
+  const ev = db.prepare('SELECT id, title FROM events WHERE id=?').get(id);
+  if (!ev) return res.status(404).render('error', { title: 'Not found', code: 404, message: 'No such event.' });
+  const dir = String(req.body.dir || '') === 'up' ? 'up' : 'down';
+  try {
+    Groups.move(db, id, gid, dir);
+    Q.audit(db, req.user.id, 'event_reorder_groups', `event ${id} "${ev.title}": moved group ${gid} ${dir}`);
+    req.flash('ok', 'Group order updated.');
+  } catch (e) {
+    if (e.code === 'NOTFOUND') return res.status(404).render('error', { title: 'Not found', code: 404, message: 'No such group.' });
+    throw e;
+  }
+  res.redirect(groupRedirect(id));
+}));
+router.post('/events/:id(\\d+)/groups/clear', wrap((req, res) => {
+  const db = req.app.locals.db;
+  const id = Number(req.params.id);
+  const ev = db.prepare('SELECT id, title FROM events WHERE id=?').get(id);
+  if (!ev) return res.status(404).render('error', { title: 'Not found', code: 404, message: 'No such event.' });
+  const n = db.prepare('SELECT COUNT(*) n FROM event_groups WHERE event_id=?').get(id).n;
+  Groups.clear(db, id);
+  Q.audit(db, req.user.id, 'event_clear_groups', `event ${id} "${ev.title}": cleared ${n} group${n === 1 ? '' : 's'}`);
+  req.flash('ok', n ? 'All groups cleared.' : 'There were no groups to clear.');
+  res.redirect(groupRedirect(id));
+}));
 function parseEventForm(req) {
   const db = req.app.locals.db;
   const f = form(req.body);
@@ -455,7 +535,7 @@ router.post('/events/:id(\\d+)', wrap((req, res) => {
   if (!ev) return res.status(404).render('error', { title: 'Not found', code: 404, message: 'No such event.' });
   const { f, v } = parseEventForm(req);
   if (f.ok && v.status === 'completed' && !db.prepare('SELECT 1 FROM results WHERE event_id=?').get(id)) f.fail('status', 'Enter results first — an event becomes completed when results are saved.');
-  if (!f.ok) return render(res.status(422), 'event-form', { ...eventFormData(db, f.values, f.errors, ev), field: Field.list(db, ev.id), candidates: Field.candidates(db, ev.id), pz: prizeSection(req, ev.id) });
+  if (!f.ok) return render(res.status(422), 'event-form', { ...eventFormData(db, f.values, f.errors, ev), field: Field.list(db, ev.id), candidates: Field.candidates(db, ev.id), groups: ev ? Groups.list(db, ev.id) : [], pz: prizeSection(req, ev.id) });
   db.transaction(() => {
     db.prepare(`UPDATE events SET season_id=?,title=?,course_id=?,event_date=?,end_date=?,tee_time=?,format=?,scoring_basis=?,cost_pence=?,notes=?,status=?,counts_handicap=?,counts_oom=?,points_multiplier=?,allowance_pct=?,honour_category_id=?,counts_birdie=?,counts_fedex=? WHERE id=?`)
       .run(v.season_id, v.title, v.course_id, v.event_date, v.end_date || null, v.tee_time, v.format, v.scoring_basis, Math.round((v.cost || 0) * 100), v.notes || null, v.status, v.counts_handicap, v.counts_oom, v.points_multiplier, v.allowance_pct, v.honour_category_id, v.counts_birdie, v.counts_fedex, id);

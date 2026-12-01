@@ -9,12 +9,31 @@
     </div>
     <h1><%= e.title %></h1>
     <p class="lead"><%= dateRangeLongY(e.event_date, e.end_date) %><%= multiDay(e.event_date, e.end_date) ? ' (' + dayCount(e.event_date, e.end_date) + ' days)' : '' %> · first tee <%= e.tee_time %><%= e.course_name ? ' · ' + e.course_name : '' %></p>
-    <% if (isStaff) { %><p class="actions staff-bar" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px"><a class="btn btn-pk" href="/admin/events/<%= e.id %>/edit#players">Manage players (add / remove)</a><a class="btn btn-wh" href="/admin/events/<%= e.id %>/edit">Edit event</a><a class="btn btn-yl" href="/admin/events/<%= e.id %>/results">Enter scores</a><% if (isAdmin) { %><a class="btn btn-wh" href="/admin/events/<%= e.id %>/scores.xlsx" download>Export players &amp; scores (Excel)</a><% } %><% if (isAdmin) { %><a class="btn btn-wh" href="/admin/scores/import?event=<%= e.id %>">Import players &amp; scores (Excel)</a><% } %></p><% } %>
+    <% if (isStaff) { %><p class="actions staff-bar" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px"><a class="btn btn-pk" href="/admin/events/<%= e.id %>/edit#players">Manage players (add / remove)</a><a class="btn btn-wh" href="/admin/events/<%= e.id %>/edit#groups">Manage groups</a><a class="btn btn-wh" href="/admin/events/<%= e.id %>/edit">Edit event</a><a class="btn btn-yl" href="/admin/events/<%= e.id %>/results">Enter scores</a><% if (isAdmin) { %><a class="btn btn-wh" href="/admin/events/<%= e.id %>/scores.xlsx" download>Export players &amp; scores (Excel)</a><% } %><% if (isAdmin) { %><a class="btn btn-wh" href="/admin/scores/import?event=<%= e.id %>">Import players &amp; scores (Excel)</a><% } %></p><% } %>
   </div>
 </section>
 <div class="page-body"><div class="wrap lift">
  <div class="ev-layout">
   <div class="stack">
+    <% if (typeof groups !== 'undefined' && groups.length) { %>
+    <section class="card" id="playing-groups" aria-labelledby="grp-h">
+      <h2 id="grp-h">Playing groups <span class="badge dk"><%= groups.length %></span></h2>
+      <div class="tee-sheet">
+        <% groups.forEach(function(g){ %>
+        <article class="tee-group">
+          <h3>Group <%= g.position %><% if (g.tee_time) { %> <span class="tee-when">Tee <%= g.tee_time %></span><% } %></h3>
+          <% if (g.players.length) { %>
+          <ul class="people">
+            <% g.players.forEach(function(p){ %>
+            <li class="person" style="padding:0"><% if (p.status === 'active') { %><a class="nm" href="/players/<%= p.id %>" style="padding:6px 10px;width:100%"><% } else { %><span class="nm" style="padding:6px 10px;width:100%"><% } %><span class="av sm" style="<%= avatarStyle(p.id) %>" aria-hidden="true"><%= initials(p.name) %></span><span><%= p.name %><small><%= p.handicap_index != null ? 'HCP ' + fmtIdx(p.handicap_index) : '' %></small></span><%- p.status === 'active' ? '</a>' : '</span>' %></li>
+            <% }) %>
+          </ul>
+          <% } else { %><p class="muted" style="margin:8px 0 0;font-weight:700">No players in this group yet.</p><% } %>
+        </article>
+        <% }) %>
+      </div>
+    </section>
+    <% } %>
     <% if (results.length) { %>
     <section class="card" aria-labelledby="res-h">
       <div class="row-between"><h2 id="res-h">Results</h2><% if (isStaff) { %><a class="btn btn-yl btn-sm" href="/admin/events/<%= e.id %>/results">Edit results</a><% } %></div>

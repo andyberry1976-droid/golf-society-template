@@ -309,6 +309,26 @@ CREATE TABLE IF NOT EXISTS event_players (
   PRIMARY KEY (event_id, user_id)
 );
 
+
+-- playing groups / tee sheet for an event (admin-set; a player is in at most one group per event)
+CREATE TABLE IF NOT EXISTS event_groups (
+  id INTEGER PRIMARY KEY,
+  event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  tee_time TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_event_groups_event ON event_groups(event_id, position);
+CREATE TABLE IF NOT EXISTS event_group_members (
+  event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  group_id INTEGER NOT NULL REFERENCES event_groups(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (group_id, user_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_event_group_members_one ON event_group_members(event_id, user_id);
+CREATE INDEX IF NOT EXISTS idx_event_group_members_event ON event_group_members(event_id, group_id, position);
+
 -- membership subs, per season per member (users.subs_paid mirrors the current season)
 CREATE TABLE IF NOT EXISTS subs (
   season_id INTEGER NOT NULL REFERENCES seasons(id) ON DELETE CASCADE,

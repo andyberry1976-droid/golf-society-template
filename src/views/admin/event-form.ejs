@@ -64,6 +64,56 @@
   <% } else { %><p class="hint" style="margin-top:10px">Every active member is already in this event.</p><% } %>
 </section>
 <% } %>
+<% if (ev && typeof groups !== 'undefined') { %>
+<section class="card form pad-lg" id="groups" aria-labelledby="grp-h" style="margin-top:22px">
+  <div class="row-between"><h2 id="grp-h">Playing groups <span class="badge dk"><%= groups.length %></span></h2></div>
+  <p class="hint" style="margin:0 0 10px">The tee sheet for this event. Groups show on the event page as Group 1, Group 2 and so on. A player can only be in one group; saving a group with someone who is already in another moves them. Putting someone in a group also adds them to the field if they are not already in it.</p>
+  <% if (groups.length) { %>
+  <div class="tee-admin" style="display:grid;gap:16px;margin-top:12px">
+    <% groups.forEach(function(g, gi){ %>
+    <article class="tee-group" style="padding:14px">
+      <div class="row-between" style="gap:8px;flex-wrap:wrap">
+        <h3 style="margin:0">Group <%= g.position %></h3>
+        <div class="actions" style="display:flex;flex-wrap:wrap;gap:8px">
+          <% if (gi > 0) { %><form method="post" action="/admin/events/<%= ev.id %>/groups/<%= g.id %>/move" class="inline-form"><%- include('../partials/csrf') %><input type="hidden" name="dir" value="up"><button class="btn btn-wh btn-sm" type="submit">Move up</button></form><% } %>
+          <% if (gi < groups.length - 1) { %><form method="post" action="/admin/events/<%= ev.id %>/groups/<%= g.id %>/move" class="inline-form"><%- include('../partials/csrf') %><input type="hidden" name="dir" value="down"><button class="btn btn-wh btn-sm" type="submit">Move down</button></form><% } %>
+          <form method="post" action="/admin/events/<%= ev.id %>/groups/<%= g.id %>/delete" class="inline-form" data-confirm="Delete Group <%= g.position %>? Players stay in the field."><%- include('../partials/csrf') %><button class="btn btn-dn btn-sm" type="submit">Delete group</button></form>
+        </div>
+      </div>
+      <form method="post" action="/admin/events/<%= ev.id %>/groups/<%= g.id %>" style="margin-top:10px">
+        <%- include('../partials/csrf') %>
+        <div class="fld"><label for="tee-<%= g.id %>">Tee time (optional)</label>
+          <input class="in" id="tee-<%= g.id %>" type="time" name="tee_time" value="<%= g.tee_time || '' %>"></div>
+        <div class="fld"><label for="players-<%= g.id %>">Players</label>
+          <select class="in" id="players-<%= g.id %>" name="user_ids" multiple size="<%= Math.min(8, Math.max(4, field.length || 1)) %>">
+            <% field.forEach(function(p){ var here = g.players.some(function(x){ return x.id === p.id; }); var other = groups.find(function(og){ return og.id !== g.id && og.players.some(function(x){ return x.id === p.id; }); }); %>
+            <option value="<%= p.id %>"<%= here ? ' selected' : '' %>><%= p.name %><%= other ? ' (Group ' + other.position + ')' : '' %></option>
+            <% }) %>
+          </select>
+          <p class="hint">Hold Ctrl (⌘ on a Mac) to pick several. Players in another group are marked; saving moves them here.</p></div>
+        <button class="btn btn-pk btn-sm" type="submit">Save group</button>
+      </form>
+    </article>
+    <% }) %>
+  </div>
+  <form method="post" action="/admin/events/<%= ev.id %>/groups/clear" style="margin-top:14px" data-confirm="Clear every group on this event? Players stay in the field."><%- include('../partials/csrf') %><button class="btn btn-dn btn-sm" type="submit">Clear all groups</button></form>
+  <% } else { %><p style="margin-top:10px;font-weight:700">No groups yet.</p><% } %>
+  <form method="post" action="/admin/events/<%= ev.id %>/groups" style="margin-top:18px;border-top:3px dashed var(--ink);padding-top:16px">
+    <%- include('../partials/csrf') %>
+    <h3 style="margin:0 0 10px">Add a group</h3>
+    <div class="fld"><label for="new-tee">Tee time (optional)</label>
+      <input class="in" id="new-tee" type="time" name="tee_time"></div>
+    <div class="fld"><label for="new-group-players">Players (optional)</label>
+      <select class="in" id="new-group-players" name="user_ids" multiple size="<%= Math.min(8, Math.max(4, field.length || 1)) %>">
+        <% field.forEach(function(p){ var other = groups.find(function(og){ return og.players.some(function(x){ return x.id === p.id; }); }); %>
+        <option value="<%= p.id %>"><%= p.name %><%= other ? ' (Group ' + other.position + ')' : '' %></option>
+        <% }) %>
+      </select>
+      <p class="hint">You can add an empty group and put players in later. Players not yet in the field can be added under Players first, or they will be added automatically when you assign them here.</p></div>
+    <button class="btn btn-pk btn-sm" type="submit">Add group</button>
+  </form>
+</section>
+<% } %>
 <% if (ev && typeof pz !== 'undefined' && pz) { %><%- include('_prizes', {pz: pz, back: 'edit'}) %><% } %>
 <% if (ev && isAdmin) { %>
 <form method="post" action="/admin/events/<%= ev.id %>/delete" data-confirm="Delete this event and all its RSVPs? This cannot be undone." style="margin-top:22px"><%- include('../partials/csrf') %><button class="btn btn-dn btn-sm" type="submit">Delete event</button></form>
