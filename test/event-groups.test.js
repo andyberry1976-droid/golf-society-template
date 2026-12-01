@@ -205,3 +205,48 @@ test('groups: unknown event or group is 404 for staff; leftover groups go when t
   assert.equal(db.prepare('SELECT COUNT(*) n FROM event_group_members WHERE event_id=?').get(ev).n, 0);
   assert.ok(g.id);
 });
+
+test('HTTP: odds sit next to players in the Playing list, then in groups once drawn; no standalone odds section', async () => {
+  const { db, season, course, ids, ev, adminId } = setup(8);
+  setSetting(db, 'feature_rsvp', '0');
+  const past = addEvent(db, { season, course, title: 'Earlier medal', date: '2026-10-03', status: 'completed' });
+  Field.add(db, past, ids, adminId);
+  require('../src/lib/results').saveResults(db, past, ids.map((u, i) => ({ user_id: u, stableford: 40 - i })));
+  Field.add(db, ev, ids, adminId);
+  const O = require('../src/lib/odds');
+  const event = db.prepare('SELECT * FROM events WHERE id=?').get(ev);
+  const priced = O.compute(db, event);
+  assert.ok(priced && priced.players.length === 8);
+
+  const app = await startApp(db);
+  try {
+    let page = await new Client(app.base).get(`/events/${ev}`);
+    assert.equal(page.status, 200);
+    assert.doesNotMatch(page.text_, /id="odds-h"|id="bookie-odds"|id="playing-groups"/);
+    assert.match(page.text_, /odds-pill/);
+    assert.match(page.text_, /For fun only · no betting/);
+    assert.match(page.text_, /id="event-odds"/);
+    for (const p of priced.players) {
+      assert.match(page.text_, new RegExp(p.name));
+      const nameAt = page.text_.indexOf(p.name);
+      const priceAt = page.text_.indexOf(p.odds, nameAt);
+      assert.ok(nameAt >= 0 && priceAt > nameAt && priceAt - nameAt < 600, 'odds for ' + p.name + ' sit next to their name in the Playing list');
+    }
+
+    Groups.create(db, ev, { userIds: ids.slice(0, 4), actorId: adminId });
+    Groups.create(db, ev, { userIds: ids.slice(4), actorId: adminId });
+    page = await new Client(app.base).get(`/events/${ev}`);
+    assert.match(page.text_, /id="playing-groups"/);
+    assert.doesNotMatch(page.text_, /id="odds-h"|id="bookie-odds"/);
+    const groupsHtml = page.text_.split('id="playing-groups"')[1].split('id="go-h"')[0];
+    assert.match(groupsHtml, /odds-pill/);
+    assert.match(groupsHtml, /For fun only · no betting/);
+    for (const p of priced.players) {
+      const nameAt = groupsHtml.indexOf(p.name);
+      const priceAt = groupsHtml.indexOf(p.odds, nameAt);
+      assert.ok(nameAt >= 0 && priceAt > nameAt && priceAt - nameAt < 600, 'odds for ' + p.name + ' sit in their group');
+    }
+    const listHtml = (page.text_.split('id="go-h"')[1] || '');
+    assert.doesNotMatch(listHtml, /odds-pill/);
+  } finally { await app.close(); }
+});

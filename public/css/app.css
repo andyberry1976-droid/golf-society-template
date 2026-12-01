@@ -769,10 +769,15 @@ table.rc-pl{width:100%;margin-top:6px}
 .tee-group{border:3px solid var(--ink);border-radius:var(--r);padding:12px 14px;background:#fff;min-width:0}
 .tee-group h3{margin:0 0 8px;font:400 20px/1.2 var(--f-d);display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
 .tee-group .tee-when{font:800 15px/1.2 var(--f-b, inherit);color:var(--mute)}
-.tee-group .people{margin:8px 0 0}
+.tee-group .people{margin:8px 0 0;grid-template-columns:1fr}
 @media(min-width:720px){
   .tee-sheet{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(min-width:1100px){
   .tee-sheet{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 }
+
+/* Odds next to a player in the field or a playing group */
+.person .odds-pill{margin-left:auto;margin-right:8px;flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:28px;padding:2px 8px;border:2px solid var(--ink);border-radius:99px;background:var(--yl);color:var(--ink);font-weight:900;font-size:14px;line-height:1;white-space:nowrap}
+.person .odds-pill.fav{background:var(--pk);color:var(--on-pk)}
+.odds-note{margin-top:14px}

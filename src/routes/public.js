@@ -83,7 +83,7 @@ router.get('/events/:id(\\d+)', wrap((req, res) => {
   const isPast = e.status === 'completed' || e.event_date < q.today();
   res.render('event', {
     title: e.title, active: 'events', e, going, waitlist, mine, myPos: mine && mine.status === 'waitlist' ? rsvpLib.waitlistPosition(db, e.id, req.user.id) : null,
-    results, ch, isPast, field: (!isPast && !req.features.on.rsvp) ? require('../lib/field').list(db, e.id) : [],
+    results, ch, isPast, field: !isPast ? require('../lib/field').list(db, e.id) : [],
     groups: require('../lib/groups').list(db, e.id),
     odds: (() => { // fun odds: only on the next upcoming event, only before results exist
       if (!req.features.on.odds || isPast || results.length) return null;

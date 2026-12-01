@@ -29,14 +29,16 @@ test('odds: next upcoming event only, favourite first, stable, react to scores, 
   try {
     const get = async (id) => (await new Client(app.base).get('/events/' + id)).text_;
     const page = await get(nx.id);
-    assert.match(page, /id="odds-h">The odds/); assert.match(page, /For fun only · no betting/);
+    assert.doesNotMatch(page, /id="odds-h"|Bookie odds|The odds</);
+    assert.match(page, /For fun only · no betting/);
+    assert.match(page, /odds-pill/);
     const other = db.prepare("SELECT id FROM events WHERE status='scheduled' AND id!=? LIMIT 1").get(nx.id);
-    if (other) assert.doesNotMatch(await get(other.id), /id="odds-h"/);
+    if (other) assert.doesNotMatch(await get(other.id), /odds-pill|For fun only/);
     require('../src/db').setSetting(db, 'feature_odds', '0');
-    assert.doesNotMatch(await get(nx.id), /id="odds-h"/, 'feature switch hides it');
+    assert.doesNotMatch(await get(nx.id), /odds-pill|For fun only/, 'feature switch hides it');
     require('../src/db').setSetting(db, 'feature_odds', '1');
     // results in → odds disappear on that page
     db.prepare('INSERT INTO results(event_id,user_id,stableford_in,stableford) VALUES (?,?,30,30)').run(nx.id, a.players[0].id);
-    assert.doesNotMatch(await get(nx.id), /id="odds-h"/);
+    assert.doesNotMatch(await get(nx.id), /odds-pill|For fun only/);
   } finally { await app.close(); }
 });

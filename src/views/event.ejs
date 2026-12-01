@@ -15,8 +15,14 @@
 <div class="page-body"><div class="wrap lift">
  <div class="ev-layout">
   <div class="stack">
+    <% var oddsById = {}; var oddsFavId = null; var showListOdds = !(typeof groups !== 'undefined' && groups.length);
+       if (typeof odds !== 'undefined' && odds && odds.players) {
+         odds.players.forEach(function(op, i){ oddsById[op.id] = (odds.mode === 'bookie' && op.price) ? op.price : op.odds; if (i === 0) oddsFavId = op.id; });
+       }
+       var oddsList = (typeof field !== 'undefined' && field && field.length) ? field : ((typeof odds !== 'undefined' && odds && odds.players) ? odds.players : []);
+       %>
     <% if (typeof groups !== 'undefined' && groups.length) { %>
-    <section class="card" id="playing-groups" aria-labelledby="grp-h">
+    <section class="card" id="playing-groups" aria-labelledby="grp-h"><span id="event-odds" class="sr">Odds</span>
       <h2 id="grp-h">Playing groups <span class="badge dk"><%= groups.length %></span></h2>
       <div class="tee-sheet">
         <% groups.forEach(function(g){ %>
@@ -25,13 +31,14 @@
           <% if (g.players.length) { %>
           <ul class="people">
             <% g.players.forEach(function(p){ %>
-            <li class="person" style="padding:0"><% if (p.status === 'active') { %><a class="nm" href="/players/<%= p.id %>" style="padding:6px 10px;width:100%"><% } else { %><span class="nm" style="padding:6px 10px;width:100%"><% } %><span class="av sm" style="<%= avatarStyle(p.id) %>" aria-hidden="true"><%= initials(p.name) %></span><span><%= p.name %><small><%= p.handicap_index != null ? 'HCP ' + fmtIdx(p.handicap_index) : '' %></small></span><%- p.status === 'active' ? '</a>' : '</span>' %></li>
+            <%- include('partials/player-chip', { p: p, oddsLabel: (typeof oddsById !== 'undefined' && oddsById[p.id]) || null, oddsFav: typeof oddsFavId !== 'undefined' && oddsFavId === p.id }) %>
             <% }) %>
           </ul>
           <% } else { %><p class="muted" style="margin:8px 0 0;font-weight:700">No players in this group yet.</p><% } %>
         </article>
         <% }) %>
       </div>
+      <% if (typeof odds !== 'undefined' && odds && odds.mode !== 'bookie') { %><p class="fine odds-note">For fun only · no betting. Worked out from this season’s scores: recent form counts most, a few rounds count less, and the field is simulated 20,000 times.</p><% } %>
     </section>
     <% } %>
     <% if (results.length) { %>
@@ -79,12 +86,6 @@
         <% if (ch) { %><div class="wide"><dt>Your handicap here</dt><dd>Index <%= user.handicap_index.toFixed(1) %> → course handicap <b><%= ch.course %></b> → playing handicap <b><%= ch.playing %></b></dd></div><% } %>
       </dl>
     </section>
-    <% if (odds) { %><section class="card" aria-labelledby="odds-h">
-      <div class="row-between"><h2 id="odds-h">The odds</h2><span class="badge dk">For fun only · no betting</span></div>
-      <p class="fine" style="margin-top:6px">Worked out from this season’s scores: recent form counts most, a few rounds count less, and the field is simulated 20,000 times.</p>
-      <table class="rt" style="margin-top:12px"><thead><tr><th scope="col" style="text-align:left">Player</th><th scope="col" style="text-align:left">Form</th><th scope="col" style="text-align:right">Odds</th></tr></thead>
-        <tbody><% odds.players.forEach(function(p, i){ %><tr><td style="font-weight:800"><% if (i === 0) { %>⭐ <% } %><% if (p.status === 'active') { %><a href="/players/<%= p.id %>"><%= p.name %></a><% } else { %><%= p.name %><% } %></td><td class="muted sm"><%= p.basis %></td><td style="text-align:right;font-weight:900;white-space:nowrap"><%= p.odds %></td></tr><% }) %></tbody></table>
-    </section><% } %>
   </div>
 
   <% if (F.on.rsvp) { %><aside class="stack" aria-label="RSVP">
@@ -118,11 +119,12 @@
       </div>
     </section>
 
-    <section class="card" aria-labelledby="go-h">
+    <section class="card"<% if (showListOdds && !(typeof odds !== 'undefined' && odds && oddsList.length)) { %> id="event-odds"<% } %> aria-labelledby="go-h">
       <h2 id="go-h">Who’s in <span class="badge dk"><%= e.going %></span></h2>
-      <% if (going.length) { %><ul class="people" style="margin-top:14px"><% going.forEach(function(p){ %><li class="person" style="padding:0"><a class="nm" href="/players/<%= p.id %>" style="padding:6px 10px;width:100%"><span class="av sm" style="<%= avatarStyle(p.id) %>" aria-hidden="true"><%= initials(p.name) %></span><span><%= p.name %><small><%= p.handicap_index!=null ? 'HCP ' + p.handicap_index.toFixed(1) : '' %></small></span></a>
+      <% if (going.length) { %><ul class="people" style="margin-top:14px"><% going.forEach(function(p){ %><li class="person" style="padding:0"><a class="nm" href="/players/<%= p.id %>" style="padding:6px 10px;flex:1;min-width:0"><span class="av sm" style="<%= avatarStyle(p.id) %>" aria-hidden="true"><%= initials(p.name) %></span><span><%= p.name %><small><%= p.handicap_index!=null ? 'HCP ' + p.handicap_index.toFixed(1) : '' %></small></span></a><% if (showListOdds && oddsById[p.id]) { %><span class="odds-pill<%= oddsFavId === p.id ? ' fav' : '' %>" title="Odds"><%= oddsById[p.id] %></span><% } %>
         <% if (isStaff && !isPast) { %><form method="post" action="/events/<%= e.id %>/rsvp-admin" class="rm" style="padding-right:6px"><%- include('partials/csrf') %><input type="hidden" name="user_id" value="<%= p.id %>"><button class="mini-btn" name="action" value="remove" aria-label="Remove <%= p.name %>">✕</button></form><% } %></li><% }) %></ul>
       <% } else { %><p style="margin-top:10px;font-weight:700">Nobody yet — be the first!</p><% } %>
+      <% if (showListOdds && typeof odds !== 'undefined' && odds && odds.mode !== 'bookie' && !(field && field.length)) { %><p class="fine odds-note">For fun only · no betting. Worked out from this season’s scores: recent form counts most, a few rounds count less, and the field is simulated 20,000 times.</p><% } %>
       <% if (waitlist.length) { %>
         <h3 style="font:400 22px/1.1 var(--f-d);margin-top:22px">Waitlist <span class="badge warn"><%= waitlist.length %></span></h3>
         <ol class="people" style="margin-top:12px"><% waitlist.forEach(function(p, i){ %><li class="person"><span class="rank"><%= i+1 %></span><span><%= p.name %></span>
@@ -136,10 +138,25 @@
         </form>
       <% } %>
     </section>
+
+    <% if (showListOdds && typeof odds !== 'undefined' && odds && oddsList.length) { %>
+    <section class="card" id="event-odds" aria-labelledby="odds-play-h">
+      <h2 id="odds-play-h">Playing <span class="badge dk"><%= oddsList.length %></span></h2>
+      <ul class="people" style="margin-top:14px"><% oddsList.forEach(function(p){ %>
+            <%- include('partials/player-chip', { p: p, oddsLabel: oddsById[p.id] || null, oddsFav: oddsFavId === p.id }) %>
+          <% }) %></ul>
+      <% if (odds.mode !== 'bookie') { %><p class="fine odds-note">For fun only · no betting. Worked out from this season’s scores: recent form counts most, a few rounds count less, and the field is simulated 20,000 times.</p><% } %>
+    </section>
+    <% } %>
   </aside><% } else if (!isPast) { %><aside class="stack" aria-label="Playing">
-    <section class="card" aria-labelledby="go-h">
+    <section class="card"<% if (showListOdds) { %> id="event-odds"<% } %> aria-labelledby="go-h">
       <h2 id="go-h">Playing <span class="badge dk"><%= field.length %></span></h2>
-      <% if (field.length) { %><ul class="people" style="margin-top:14px"><% field.forEach(function(p){ %><li class="person" style="padding:0"><% if (p.status === 'active') { %><a class="nm" href="/players/<%= p.id %>" style="padding:6px 10px;width:100%"><% } else { %><span class="nm" style="padding:6px 10px;width:100%"><% } %><span class="av sm" style="<%= avatarStyle(p.id) %>" aria-hidden="true"><%= initials(p.name) %></span><span><%= p.name %><small><%= p.handicap_index != null ? 'HCP ' + fmtIdx(p.handicap_index) : '' %></small></span><%- p.status === 'active' ? '</a>' : '</span>' %></li><% }) %></ul>
+      <% var playList = (showListOdds && oddsList.length) ? oddsList : field; %>
+      <% if (playList.length) { %><ul class="people" style="margin-top:14px"><% playList.forEach(function(p){ %>
+            <%- include('partials/player-chip', { p: p, oddsLabel: showListOdds && oddsById[p.id] || null, oddsFav: showListOdds && oddsFavId === p.id }) %>
+          <% }) %></ul>
+      <% if (typeof odds !== 'undefined' && odds && odds.mode !== 'bookie') { %><p class="fine odds-note">For fun only · no betting. Worked out from this season’s scores: recent form counts most, a few rounds count less, and the field is simulated 20,000 times.</p><% } %>
+
       <% } else { %><p style="margin-top:10px;font-weight:700">The field hasn’t been announced yet.</p><% } %>
     </section>
   </aside><% } %>
