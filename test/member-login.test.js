@@ -60,6 +60,12 @@ test('admin sets a member login: validated, unique (case-insensitive), password 
   assert.equal(user(s.db, m3).username, null);
   await setLogin(s, m3, { username: 'b', password: 'long-enough-pw' }); // bad username
   await setLogin(s, m3, { username: 'bob.smith', password: 'short' }); // short password
+  await setLogin(s, m3, { username: 'bob.smith', password: 'sevench' }); // 7 characters still too short
+  assert.equal(user(s.db, m3).username, null);
+  const eight = await setLogin(s, m3, { username: 'bob.smith', password: 'passw0rd' }); // 8 characters is enough
+  assert.equal(eight.status, 302);
+  assert.equal(user(s.db, m3).username, 'bob.smith');
+  s.db.prepare('UPDATE users SET username=NULL WHERE id=?').run(m3);
   assert.equal(user(s.db, m3).username, null);
   const oldHash = user(s.db, m3).password_hash;
   const r = await setLogin(s, m3, { username: '  Bob.Smith ', password: 'first-pass-123' });
@@ -108,7 +114,7 @@ test('member logs in with username (admin-only site): success, failures, and no 
   assert.notEqual((await c.get('/account/password')).status, 200, 'existing session ends when disabled');
 });
 
-test('member changes own password: needs the current one and a 10+ character new one', async (t) => {
+test('member changes own password: needs the current one and an 8+ character new one', async (t) => {
   const s = await setup(); t.after(s.close);
   const m3 = s.ids[2];
   await setLogin(s, m3, { username: 'bob', password: 'first-pass-123' });
@@ -119,12 +125,13 @@ test('member changes own password: needs the current one and a 10+ character new
   const chg = (f) => postAt(c, '/account/password', '/account/password', { via: 'page', ...f });
   assert.equal((await chg({ current_password: 'nope-nope-nope', new_password: 'second-pass-123', new_password2: 'second-pass-123' })).status, 422);
   assert.equal((await chg({ current_password: 'first-pass-123', new_password: 'short', new_password2: 'short' })).status, 422);
+  assert.equal((await chg({ current_password: 'first-pass-123', new_password: 'sevench', new_password2: 'sevench' })).status, 422);
   assert.equal((await chg({ current_password: 'first-pass-123', new_password: 'second-pass-123', new_password2: 'different-123' })).status, 422);
-  const ok = await chg({ current_password: 'first-pass-123', new_password: 'second-pass-123', new_password2: 'second-pass-123' });
+  const ok = await chg({ current_password: 'first-pass-123', new_password: 'passw0rd', new_password2: 'passw0rd' });
   assert.equal(ok.status, 302); assert.equal(ok.headers.get('location'), '/account/password');
   assert.equal((await c.get('/account/password')).status, 200, 'still signed in after changing');
   assert.equal((await memberLogin(s.base, 'bob', 'first-pass-123')).r.status, 401);
-  assert.equal((await memberLogin(s.base, 'bob', 'second-pass-123')).r.status, 302);
+  assert.equal((await memberLogin(s.base, 'bob', 'passw0rd')).r.status, 302);
   assert.equal((await postAt(c, '/account/password', '/account', { name: 'Hacked Name' })).status, 403, 'admin-only site: members cannot edit their details');
 });
 

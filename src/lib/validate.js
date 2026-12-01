@@ -69,7 +69,7 @@ function form(body = {}) {
     },
     password(k, { label = 'Password' } = {}) {
       const s = String(raw(k) ?? '');
-      if (s.length < 10) return f.fail(k, `${label} must be at least 10 characters`);
+      if (s.length < 8) return f.fail(k, `${label} must be at least 8 characters`);
       if (s.length > 200) return f.fail(k, `${label} is too long`);
       return s;
     },

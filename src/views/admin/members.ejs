@@ -9,7 +9,7 @@
   <h2>Add a member directly</h2>
   <p class="hint" style="margin:0">For members who can’t apply online. Give them the password privately; they can change it in My account.</p>
   <div class="cols2"><%- include('../partials/field', {name:'name', label:'Name', values: values, errors: errors, attrs:'required'}) %><%- include('../partials/field', {name:'email', label:'Email', type:'email', values: values, errors: errors, attrs:'required'}) %></div>
-  <div class="cols3"><%- include('../partials/field', {name:'password', label:'Temporary password', type:'password', values: {}, errors: errors, hint:'Min 10 characters', autocomplete:'new-password', attrs:'required minlength="10"'}) %>
+  <div class="cols3"><%- include('../partials/field', {name:'password', label:'Temporary password', type:'password', values: {}, errors: errors, hint:'Min 8 characters', autocomplete:'new-password', attrs:'required minlength="8"'}) %>
     <%- include('../partials/field', {name:'index', label:'Starting index', values: values, errors: errors, attrs:'inputmode="decimal"'}) %>
     <div class="fld"><label for="f-role">Role</label><select class="in" id="f-role" name="role"><option value="member">Member</option><option value="captain">Captain</option><option value="admin">Admin</option></select></div></div>
   <button class="btn btn-pk" type="submit">Add member</button>

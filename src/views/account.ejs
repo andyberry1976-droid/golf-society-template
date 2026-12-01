@@ -27,8 +27,8 @@
       <h2>Change password</h2>
       <% const pe = typeof pwErrors !== 'undefined' ? errors : {}; %>
       <%- include('partials/field', {name:'current_password', label:'Current password', type:'password', values: {}, errors: pe, autocomplete:'current-password', attrs:'required'}) %>
-      <%- include('partials/field', {name:'new_password', label:'New password', type:'password', values: {}, errors: pe, autocomplete:'new-password', hint:'At least 10 characters.', attrs:'required minlength="10"'}) %>
-      <%- include('partials/field', {name:'new_password2', label:'Repeat new password', type:'password', values: {}, errors: pe, autocomplete:'new-password', attrs:'required minlength="10"'}) %>
+      <%- include('partials/field', {name:'new_password', label:'New password', type:'password', values: {}, errors: pe, autocomplete:'new-password', hint:'At least 8 characters.', attrs:'required minlength="8"'}) %>
+      <%- include('partials/field', {name:'new_password2', label:'Repeat new password', type:'password', values: {}, errors: pe, autocomplete:'new-password', attrs:'required minlength="8"'}) %>
       <button class="btn btn-wh" type="submit">Change password</button>
     </form>
     <form method="post" action="/logout"><%- include('partials/csrf') %><button class="btn btn-dn" type="submit">Log out</button></form>
