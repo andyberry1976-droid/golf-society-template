@@ -172,17 +172,25 @@
       el.classList.add('is-out');
       var done = function () { if (el && el.parentNode) el.remove(); };
       el.addEventListener('animationend', done, { once: true });
-      setTimeout(done, 650);
+      setTimeout(done, 500);
     }
     if (already()) { live.remove(); return; }
     mark();
-    var skipAt = reduced ? 3200 : 5400;
-    var t = setTimeout(function () { dismiss(live); }, skipAt);
-    var go = function (e) { if (e) e.preventDefault(); clearTimeout(t); dismiss(live); };
+    var t;
+    function arm() {
+      requestAnimationFrame(function () {
+        if (!live.parentNode || live.dataset.done) return;
+        live.classList.add('is-on');
+        var skipAt = reduced ? 3200 : 6000;
+        t = setTimeout(function () { dismiss(live); }, skipAt);
+      });
+    }
+    if (document.readyState === 'complete') arm();
+    else window.addEventListener('load', arm);
+    var go = function (e) { if (e) e.preventDefault(); if (t) clearTimeout(t); dismiss(live); };
     live.addEventListener('click', go);
     document.addEventListener('keydown', function onk(e) {
       if (e.key === 'Escape') { document.removeEventListener('keydown', onk); go(e); }
     });
   })();
-
 })();

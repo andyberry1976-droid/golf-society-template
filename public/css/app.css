@@ -790,38 +790,37 @@ table.rc-pl{width:100%;margin-top:6px}
 .person .odds-pill.fav{background:var(--pk);color:var(--on-pk)}
 .odds-note{margin-top:14px}
 /* Festive home-page splash: a semi-transparent parade that travels down the screen */
-.festive-splash{position:fixed;inset:0;z-index:400;overflow:hidden;color:#fff;cursor:pointer;background:radial-gradient(900px 560px at 50% 8%,rgba(255,210,63,.22),transparent 55%),linear-gradient(165deg,rgba(139,18,25,.42),rgba(6,78,59,.36) 55%,rgba(3,58,44,.28));animation:splash-veil 5.4s ease-in-out forwards}
+.festive-splash{position:fixed;inset:0;z-index:400;overflow:hidden;color:#fff;cursor:pointer;opacity:0;pointer-events:none;background:radial-gradient(900px 560px at 50% 8%,rgba(255,210,63,.22),transparent 55%),linear-gradient(165deg,rgba(139,18,25,.42),rgba(6,78,59,.36) 55%,rgba(3,58,44,.28))}
+.festive-splash.is-on{pointer-events:auto;animation:splash-veil 6s ease-in-out forwards}
 .splash-hit{position:absolute;inset:0;display:block;cursor:pointer}
 .splash-snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.splash-snow .flake{position:absolute;top:-12%;color:#fff;opacity:.9;line-height:1;text-shadow:0 0 6px rgba(255,255,255,.55);animation-name:splash-fall;animation-timing-function:linear;animation-iteration-count:infinite}
-.splash-card{position:absolute;left:50%;top:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:12px;width:min(920px,calc(100% - 24px));text-align:center;pointer-events:none;animation:splash-parade 5.2s cubic-bezier(.22,.62,.35,1) forwards;will-change:transform}
-.splash-santa{flex:none;width:min(22vw,150px);height:auto;filter:drop-shadow(0 8px 0 rgba(0,0,0,.2));animation:splash-bob 1.6s ease-in-out infinite}
-.splash-santa.s-right{animation-delay:-.8s}
-.splash-copy{position:relative;min-width:0;flex:1;filter:drop-shadow(0 0 16px rgba(3,20,16,.55))}
-.splash-title{display:block;font:400 clamp(32px,8vw,86px)/.95 var(--f-d);letter-spacing:.01em;background:linear-gradient(180deg,#fff 40%,#ffd23f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 5px 0 rgba(0,0,0,.28))}
-.splash-sub{display:block;margin-top:14px;font-weight:800;font-size:clamp(15px,3.4vw,22px);color:#ffd6ee;text-shadow:0 2px 0 rgba(0,0,0,.4),0 0 12px rgba(0,0,0,.55)}
-.splash-skip-hint{position:absolute;left:0;right:0;bottom:18px;z-index:2;text-align:center;font-size:14px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#fff;opacity:.95;pointer-events:none;text-shadow:0 1px 0 rgba(0,0,0,.5),0 0 10px rgba(0,0,0,.6)}
-.festive-splash.is-out{animation:splash-veil-out .55s ease-in forwards}
-.festive-splash.is-out .splash-card{animation:splash-parade-out .55s ease-in forwards}
+.splash-snow .flake{position:absolute;top:-12%;color:#fff;opacity:.85;line-height:1;animation-name:splash-fall;animation-timing-function:linear;animation-iteration-count:infinite}
+.splash-card{position:absolute;left:50%;top:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:12px;width:min(920px,calc(100% - 24px));text-align:center;pointer-events:none;transform:translate3d(-50%,-45vh,0);will-change:transform,opacity}
+.festive-splash.is-on .splash-card{animation:splash-parade 5.8s ease-in-out forwards}
+.splash-santa{flex:none;width:min(22vw,150px);height:auto}
+.festive-splash.is-on .splash-santa{animation:splash-bob 2.8s ease-in-out infinite}
+.splash-santa.s-right{animation-delay:-1.4s}
+.splash-copy{position:relative;min-width:0;flex:1;padding:18px 10px;background:radial-gradient(ellipse at center,rgba(3,20,16,.45),transparent 72%)}
+.splash-title{display:block;font:400 clamp(32px,8vw,86px)/.95 var(--f-d);letter-spacing:.01em;background:linear-gradient(180deg,#fff 40%,#ffd23f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.splash-sub{display:block;margin-top:14px;font-weight:800;font-size:clamp(15px,3.4vw,22px);color:#ffd6ee;text-shadow:0 1px 0 rgba(0,0,0,.45)}
+.splash-skip-hint{position:absolute;left:0;right:0;bottom:18px;z-index:2;text-align:center;font-size:14px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#fff;opacity:.95;pointer-events:none;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+.festive-splash.is-out{animation:splash-veil-out .4s ease-in forwards}
 #splash-skip:checked ~ .festive-splash,#splash-skip:checked ~ * .festive-splash{display:none!important}
 @keyframes splash-veil{
   0%{opacity:0}
-  8%{opacity:1}
-  82%{opacity:1}
-  100%{opacity:0;visibility:hidden;pointer-events:none}
+  10%{opacity:1}
+  88%{opacity:1}
+  100%{opacity:0}
 }
-@keyframes splash-veil-out{to{opacity:0;visibility:hidden;pointer-events:none}}
+@keyframes splash-veil-out{to{opacity:0}}
 @keyframes splash-parade{
-  0%{transform:translate(-50%,-45vh) rotate(-7deg) scale(.9);opacity:0}
-  10%{opacity:1;transform:translate(-48%,6vh) rotate(4deg) scale(1)}
-  32%{transform:translate(-54%,30vh) rotate(-4deg) scale(1.05)}
-  58%{transform:translate(-46%,55vh) rotate(3deg) scale(1.02)}
-  82%{opacity:1;transform:translate(-51%,88vh) rotate(-3deg)}
-  100%{opacity:0;transform:translate(-50%,125vh) rotate(6deg) scale(.95)}
+  0%{transform:translate3d(-50%,-45vh,0);opacity:0}
+  8%{opacity:1}
+  90%{opacity:1}
+  100%{transform:translate3d(-50%,125vh,0);opacity:0}
 }
-@keyframes splash-parade-out{to{transform:translate(-50%,130vh) rotate(8deg);opacity:0}}
-@keyframes splash-fall{to{transform:translateY(120vh) rotate(360deg)}}
-@keyframes splash-bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(3deg)}}
+@keyframes splash-fall{to{transform:translate3d(0,120vh,0) rotate(360deg)}}
+@keyframes splash-bob{0%,100%{transform:translate3d(0,0,0) rotate(-1deg)}50%{transform:translate3d(0,-5px,0) rotate(1deg)}}
 @media(max-width:639px){
   .splash-card{gap:4px}
   .splash-santa{width:56px}
@@ -829,9 +828,10 @@ table.rc-pl{width:100%;margin-top:6px}
   .splash-sub{font-size:15px;white-space:nowrap}
 }
 @media(prefers-reduced-motion:reduce){
-  .festive-splash{animation:none;opacity:1}
-  .festive-splash.is-out{animation:none;opacity:0}
-  .splash-card{animation:none;left:50%;top:50%;transform:translate(-50%,-50%)}
+  .festive-splash,.festive-splash.is-on{animation:none;opacity:0;pointer-events:none}
+  .festive-splash.is-on{opacity:1;pointer-events:auto}
+  .festive-splash.is-out{animation:none;opacity:0;pointer-events:none}
+  .splash-card,.festive-splash.is-on .splash-card{animation:none;left:50%;top:50%;transform:translate3d(-50%,-50%,0);will-change:auto}
   .splash-snow{display:none}
-  .splash-santa{animation:none}
+  .festive-splash.is-on .splash-santa{animation:none}
 }
