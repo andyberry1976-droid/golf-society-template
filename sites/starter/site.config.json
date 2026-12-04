@@ -28,7 +28,12 @@
     "invite_code": "CHANGEME",
     "invite_auto_approve": false,
     "members_only": false,
-    "comp_prize_fund": ""
+    "comp_prize_fund": "",
+    "splash_on": false,
+    "splash_start": "",
+    "splash_end": "",
+    "splash_title": "Happy Holidays from the society",
+    "splash_subtitle": ""
   },
   "features": {
     "rsvp": true,

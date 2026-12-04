@@ -96,6 +96,11 @@ function toSettings(c) {
     handicap_mode: h.module || 'society',
     society_hcp: JSON.stringify({ ...require('./lib/society').DEFAULT_SOCIETY_HCP, ...(h.options || {}) }),
     rules_text: ((c.rules && c.rules.text) || []).join('\n'),
+    splash_on: b01(s.splash_on),
+    splash_start: s.splash_start || '',
+    splash_end: s.splash_end || '',
+    splash_title: s.splash_title || 'Happy Holidays from the society',
+    splash_subtitle: s.splash_subtitle || '',
   };
   return out;
 }

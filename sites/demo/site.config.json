@@ -45,7 +45,12 @@
     "contact_email": "",
     "invite_code": "CHANGEME",
     "invite_auto_approve": false,
-    "members_only": false
+    "members_only": false,
+    "splash_on": false,
+    "splash_start": "",
+    "splash_end": "",
+    "splash_title": "Happy Holidays from the society",
+    "splash_subtitle": ""
   },
   "auth": { "admin_only": true },
   "features": {

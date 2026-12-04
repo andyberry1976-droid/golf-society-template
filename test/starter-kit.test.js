@@ -104,6 +104,7 @@ test('flags: a fresh database takes the site config flags; admin edits win and a
     for (const m of page.matchAll(/<input[^>]*value="([^"]*)"[^>]*name="([^"]+)"/g)) if (!/^feature_/.test(m[2]) && !(m[2] in form)) form[m[2]] = m[1];
     for (const k of Fe.KEYS) if (k !== 'rsvp') form[`feature_${k}`] = '1'; // awards back on, rsvp stays off
     form.features_form = '1'; form.rules_text = 'Be nice.'; form.handicap_mode = 'society';
+    delete form.splash_on; // the scraper sees the checkbox's value="1" even when it is off
     const r = await adm.post('/admin/settings', form);
     assert.equal(r.status, 302, r.text_.slice(0, 300));
     assert.equal(getSettings(db).feature_awards, '1');

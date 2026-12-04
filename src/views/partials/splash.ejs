@@ -1,0 +1,9 @@
+<%# Festive login splash. Expects splashCfg {title,subtitle,start,end} and splashShow. %>
+<% if (typeof splashCfg !== 'undefined' && splashCfg) { %>
+<input type="checkbox" id="splash-skip" class="sr" tabindex="-1" autocomplete="off">
+<% if (typeof splashShow !== 'undefined' && splashShow) { %>
+<%- include('splash-overlay', { splashLive: true }) %>
+<% } %>
+<template id="splash-tpl"><%- include('splash-overlay', { splashLive: false }) %></template>
+<script type="application/json" id="splash-cfg"><%- JSON.stringify(splashCfg).replace(/</g, '\\u003c') %></script>
+<% } %>

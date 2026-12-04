@@ -139,4 +139,62 @@
   $$('form[data-confirm]').forEach(function (f) {
     f.addEventListener('submit', function (e) { if (!window.confirm(f.getAttribute('data-confirm'))) e.preventDefault(); });
   });
+  /* festive login splash: auto-slides away, click/tap/Esc skips; sessionStorage = once per tab */
+  (function splash() {
+    var KEY = 'festive-splash';
+    var cfgEl = $('#splash-cfg');
+    var tpl = $('#splash-tpl');
+    var skip = $('#splash-skip');
+    function seenKey() {
+      try {
+        var c = cfgEl && cfgEl.textContent ? JSON.parse(cfgEl.textContent) : null;
+        return c ? KEY + ':' + (c.start || '') + ':' + (c.end || '') + ':' + (c.title || '') : KEY;
+      } catch (e) { return KEY; }
+    }
+    function mark() { try { sessionStorage.setItem(seenKey(), '1'); } catch (e) {} }
+    function already() { try { return sessionStorage.getItem(seenKey()) === '1'; } catch (e) { return false; } }
+    function fadeRemove(el, ms) {
+      var t0 = (window.performance && performance.now()) || Date.now();
+      var tick = function (now) {
+        var p = Math.min(1, (now - t0) / ms);
+        el.style.opacity = String(1 - p);
+        if (p < 1) requestAnimationFrame(tick); else el.remove();
+      };
+      requestAnimationFrame(tick);
+    }
+    function dismiss(el) {
+      if (!el || el.classList.contains('is-out') || el.dataset.done) return;
+      el.dataset.done = '1';
+      mark();
+      if (skip) skip.checked = true;
+      if (reduced) return fadeRemove(el, 280);
+      el.classList.add('is-out');
+      var done = function () { if (el && el.parentNode) el.remove(); };
+      el.addEventListener('animationend', done, { once: true });
+      setTimeout(done, 800);
+    }
+    function wire(el) {
+      if (!el) return;
+      mark();
+      var skipAt = reduced ? 3500 : 4400;
+      var t = setTimeout(function () { dismiss(el); }, skipAt);
+      var go = function (e) { if (e) e.preventDefault(); clearTimeout(t); dismiss(el); };
+      el.addEventListener('click', go);
+      document.addEventListener('keydown', function onk(e) {
+        if (e.key === 'Escape') { document.removeEventListener('keydown', onk); go(e); }
+      });
+    }
+    var live = $('#festive-splash');
+    if (live) { wire(live); return; }
+    if (!cfgEl || !tpl || already()) return;
+    var node = tpl.content && tpl.content.querySelector('[data-splash]');
+    if (!node) return;
+    var el = node.cloneNode(true);
+    el.id = 'festive-splash';
+    var host = skip && skip.parentNode ? skip.parentNode : document.body;
+    if (skip && skip.nextSibling) host.insertBefore(el, skip.nextSibling);
+    else host.appendChild(el);
+    wire(el);
+  })();
+
 })();

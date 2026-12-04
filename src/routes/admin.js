@@ -934,6 +934,12 @@ router.post('/settings', adminOnly, wrap((req, res) => {
   // a locked module (site config) can't be changed from the form
   const hmode = hlock.locked && hlock.module ? hlock.module : (require('../rules').HANDICAP[hm] ? hm : 'society');
   const rulesText = f.str('rules_text', { max: 4000 });
+  const splashOn = f.bool('splash_on');
+  const splashTitle = f.str('splash_title', { max: 80, label: 'Splash title' });
+  const splashSubtitle = f.str('splash_subtitle', { max: 80, label: 'Splash subtitle' });
+  const splashStart = f.date('splash_start', { label: 'Splash start date', optional: !splashOn });
+  const splashEnd = f.date('splash_end', { label: 'Splash end date', optional: !splashOn });
+  if (splashOn && splashStart && splashEnd && splashEnd < splashStart) f.fail('splash_end', 'End date must be on or after the start date');
   const old = require('../lib/society').parseSocietyHcp(req.settings.society_hcp);
   const n = (k, d, o) => { const raw = String((req.body || {})[k] ?? '').trim(); if (raw === '') return d; const x = f.num(k, { ...o, label: k }); return x == null ? d : x; };
   const soc = {
@@ -954,13 +960,18 @@ router.post('/settings', adminOnly, wrap((req, res) => {
     if (!require('../rules').HANDICAP[hmode].manual || req.settings.handicap_mode === hmode) setSetting(db, 'handicap_mode', hmode);
     setSetting(db, 'society_hcp', JSON.stringify(soc));
     if (rulesText) setSetting(db, 'rules_text', rulesText);
+    setSetting(db, 'splash_on', splashOn ? '1' : '0');
+    setSetting(db, 'splash_start', splashStart || '');
+    setSetting(db, 'splash_end', splashEnd || '');
+    setSetting(db, 'splash_title', splashTitle);
+    setSetting(db, 'splash_subtitle', splashSubtitle);
     recomputeAll(db);
   })();
   if (require('../rules').HANDICAP[hmode].manual && req.settings.handicap_mode !== hmode) require('../lib/hcp-mode').setHandicapMode(db, hmode, { actorId: req.user.id });
   // audit who changed what (keys + old → new for switches and the rule module)
   const after = require('../db').getSettings(db);
   const changed = Object.keys(after).filter((k) => after[k] !== req.settings[k]);
-  const short = (k) => (/^feature_|^handicap_mode$|_only$|_approve$|_cap$/.test(k) ? `${k}: ${req.settings[k] ?? '∅'} → ${after[k]}` : k);
+  const short = (k) => (/^feature_|^handicap_mode$|_only$|_approve$|_cap$|^splash_on$/.test(k) ? `${k}: ${req.settings[k] ?? '∅'} → ${after[k]}` : k);
   Q.audit(db, req.user.id, 'update_settings', changed.length ? changed.map(short).join('; ') : 'no changes');
   req.flash('ok', 'Settings saved.');
   res.redirect('/admin/settings');

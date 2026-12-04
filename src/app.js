@@ -89,9 +89,16 @@ function createApp({ db, config }) {
     let F = require('./lib/features').fromSettings(S);
     if (adminLoginOnly) { const base = F; const isJoin = (p) => /^\/(join|admin\/requests)(\/|$)/.test(String(p).split(/[?#]/)[0]); F = { on: { ...base.on, join: false }, blocked: (p) => isJoin(p) || base.blocked(p), link: (h) => !isJoin(h) && base.link(h) }; }
     req.features = F;
+    const splash = require('./lib/splash');
+    const splashCfg = (user && splash.config(S)) || null;
+    let splashShow = false;
+    if (splashCfg && req.session && req.session.showSplash) {
+      splashShow = true;
+      delete req.session.showSplash;
+    }
     Object.assign(res.locals, helpers, {
       reqPath: req.path,
-      S, user, F, flash, adminLoginOnly, h: helpers, themeCss, logoUrl, logoWordmark, themeColor, handicapModules: require('./rules').list().handicap,
+      S, user, F, flash, adminLoginOnly, splashCfg, splashShow, h: helpers, themeCss, logoUrl, logoWordmark, themeColor, handicapModules: require('./rules').list().handicap,
       hcpFixed: !!(require('./rules').HANDICAP[S.handicap_mode] && require('./rules').HANDICAP[S.handicap_mode].manual),
       hcpLocked: !!(site.rules && site.rules.handicap && site.rules.handicap.locked),
       cur: S.currency || '£',

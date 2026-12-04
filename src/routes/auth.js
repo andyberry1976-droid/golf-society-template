@@ -35,6 +35,7 @@ router.post('/login', (req, res, next) => req.app.locals.limiters.login(req, res
     if (err) throw err;
     req.session.userId = u.id;
     if (byUsername) req.session.memberLogin = true;
+    if (require('../lib/splash').isActive(req.settings)) req.session.showSplash = true;
     Q.audit(db, u.id, byUsername ? 'member_login' : 'login', null);
     req.flash('ok', `Welcome back, ${u.nickname || u.name.split(' ')[0]}!`);
     res.redirect(nextUrl);
