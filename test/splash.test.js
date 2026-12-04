@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const { setSetting } = require('../src/db');
 const splash = require('../src/lib/splash');
 const { miniSociety, startApp, Client } = require('./helpers');
+const site = require('../src/site');
 
 function londonToday() { return splash.londonDate(); }
 
@@ -50,6 +51,16 @@ test('the home page shows the splash to visitors who are not logged in, inside t
   assert.match(page.text_, /id="splash-cfg"/);
   assert.match(page.text_, /Happy Holidays from the society/);
   assert.match(page.text_, /See you on the first tee/);
+  assert.match(page.text_, /class="splash-logo"/);
+  assert.match(page.text_, /\/site\/logo\.svg/);
+});
+
+test('the splash omits the logo when the society has not configured one', async (t) => {
+  const base = site.load();
+  const s = await setup({ app: { site: { ...base, branding: { ...base.branding, logo: null } } } }); t.after(s.close);
+  const page = await new Client(s.base).get('/');
+  assert.match(page.text_, /id="festive-splash"/);
+  assert.doesNotMatch(page.text_, /class="splash-logo"/);
 });
 
 test('other pages do not include the splash, even inside the window', async (t) => {

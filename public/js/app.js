@@ -181,7 +181,7 @@
       requestAnimationFrame(function () {
         if (!live.parentNode || live.dataset.done) return;
         live.classList.add('is-on');
-        var skipAt = reduced ? 3200 : 6000;
+        var skipAt = reduced ? 3200 : 10000;
         t = setTimeout(function () { dismiss(live); }, skipAt);
       });
     }
