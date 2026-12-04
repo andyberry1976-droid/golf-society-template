@@ -114,3 +114,14 @@ test('a fresh site leaves the splash switched off until an admin turns it on', a
   const home = await new Client(srv.base).get('/');
   assert.match(home.text_, /id="festive-splash"/);
 });
+
+test('the splash group is sized to the viewport so it fits a narrow phone', async (t) => {
+  const s = await setup(); t.after(s.close);
+  const css = await new Client(s.base).get('/css/app.css');
+  assert.equal(css.status, 200);
+  assert.match(css.text_, /min\(480px,calc\(100vw - 24px\)\)/);
+  assert.match(css.text_, /safe-area-inset-left/);
+  assert.match(css.text_, /\.festive-splash\{[^}]*z-index:400/);
+  assert.match(css.text_, /flex:0 0 auto/);
+  assert.doesNotMatch(css.text_, /splash-card\{[^}]*920px/);
+});
