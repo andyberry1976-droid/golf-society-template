@@ -1,5 +1,5 @@
 'use strict';
-// Festive login splash: a one-off overlay between splash_start and splash_end (inclusive, Europe/London).
+// Festive home-page splash: a one-off overlay between splash_start and splash_end (inclusive, Europe/London).
 // Settings: splash_on ('1'|'0'), splash_start, splash_end (YYYY-MM-DD), splash_title, splash_subtitle.
 
 function londonDate(now = new Date()) {

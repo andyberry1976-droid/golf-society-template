@@ -42,8 +42,8 @@
 <% } %>
 </section>
 <section class="card form"><h2>Festive splash</h2>
-  <p class="hint" style="margin:0">A full-screen welcome shown once after login, between the start and end dates (Europe/London, last day included). It turns itself off after the end date, so you can reuse it next season by changing the dates and wording. Leave it switched off until you want it.</p>
-  <label class="chk"><input type="checkbox" name="splash_on" value="1"<%= values.splash_on==='1' ? ' checked' : '' %>> Show the festive splash after login</label>
+  <p class="hint" style="margin:0">A welcome parade shown once when someone lands on the home page, between the start and end dates (Europe/London, last day included). It turns itself off after the end date, so you can reuse it next season by changing the dates and wording. Leave it switched off until you want it.</p>
+  <label class="chk"><input type="checkbox" name="splash_on" value="1"<%= values.splash_on==='1' ? ' checked' : '' %>> Show the festive splash on the home page</label>
   <div class="cols2"><%- include('../partials/field', {name:'splash_start', label:'Start date', type:'date', values: values, errors: errors}) %><%- include('../partials/field', {name:'splash_end', label:'End date (inclusive)', type:'date', values: values, errors: errors}) %></div>
   <%- include('../partials/field', {name:'splash_title', label:'Title', values: values, errors: errors, attrs:'maxlength="80"'}) %>
   <%- include('../partials/field', {name:'splash_subtitle', label:'Subtitle (optional)', values: values, errors: errors, attrs:'maxlength="80"', hint:'For example the course and date.'}) %>
