@@ -17,9 +17,10 @@ function parseRow(raw) {
   const stb = toIntOrNull(raw.stableford, { min: 0, max: 80 });
   const pos = toIntOrNull(raw.position, { min: 1, max: 200 });
   const bonus = toIntOrNull(raw.bonus, { min: -100, max: 1000 });
-  for (const [k, v] of Object.entries({ gross, adj, stb, pos, bonus })) if (Number.isNaN(v)) return { ok: false, error: `Invalid value for ${k}` };
+  const aces = toIntOrNull(raw.aces, { min: 0, max: 18 });
+  for (const [k, v] of Object.entries({ gross, adj, stb, pos, bonus, aces })) if (Number.isNaN(v)) return { ok: false, error: `Invalid value for ${k}` };
   const note = (raw.note || '').toString().trim().slice(0, 120) || null;
-  return { ok: true, value: { gross, adjusted_gross: adj, stableford_in: stb, position_in: pos, bonus: bonus || 0, note } };
+  return { ok: true, value: { gross, adjusted_gross: adj, stableford_in: stb, position_in: pos, bonus: bonus || 0, aces: aces || 0, note } };
 }
 
 /**
@@ -48,10 +49,10 @@ function saveResults(db, eventId, rows, { complete = true } = {}) {
     const keep = parsed.map((p) => p.uid);
     const existing = db.prepare('SELECT user_id FROM results WHERE event_id=?').all(eventId).map((r) => r.user_id);
     for (const uid of existing) if (!keep.includes(uid)) db.prepare('DELETE FROM results WHERE event_id=? AND user_id=?').run(eventId, uid);
-    const up = db.prepare(`INSERT INTO results(event_id,user_id,gross,adjusted_gross,stableford_in,position_in,bonus,note)
-      VALUES (@event_id,@uid,@gross,@adjusted_gross,@stableford_in,@position_in,@bonus,@note)
+    const up = db.prepare(`INSERT INTO results(event_id,user_id,gross,adjusted_gross,stableford_in,position_in,bonus,aces,note)
+      VALUES (@event_id,@uid,@gross,@adjusted_gross,@stableford_in,@position_in,@bonus,@aces,@note)
       ON CONFLICT(event_id,user_id) DO UPDATE SET gross=excluded.gross, adjusted_gross=excluded.adjusted_gross,
-        stableford_in=excluded.stableford_in, position_in=excluded.position_in, bonus=excluded.bonus, note=excluded.note`);
+        stableford_in=excluded.stableford_in, position_in=excluded.position_in, bonus=excluded.bonus, aces=excluded.aces, note=excluded.note`);
     for (const p of parsed) up.run({ event_id: eventId, ...p });
     const inField = db.prepare('INSERT OR IGNORE INTO event_players(event_id,user_id) VALUES (?,?)');
     for (const p of parsed) inField.run(eventId, p.uid); // anyone with a score is in the field

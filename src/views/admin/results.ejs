@@ -3,12 +3,12 @@
 <div class="card" style="margin-bottom:22px">
   <p><b><%= dateRangeLong(e.event_date, e.end_date) %></b> · <%= e.course_name || 'No course set' %><% if (e.course_name) { %> (par <%= e.course_par %><% if (!hcpFixed) { %>, rating <%= e.course_rating %>, slope <%= e.course_slope %><% } %>)<% } %> · <span class="chip <%= e.format_cls %>" style="margin:0"><%= e.format_label %></span></p>
   <p class="hint" style="margin-top:8px">Winner decided by: <b><%= (e.scoring_basis==='stableford' ? 'stableford points (highest)' : e.scoring_basis==='stroke_net' ? 'net strokes (lowest)' : e.scoring_basis==='stroke_gross' ? 'gross strokes (lowest)' : 'positions you type in') %></b>.
-  Enter <b>gross</b> (we work out net &amp; estimate stableford) or <b>stableford points</b> (we work out the implied adjusted gross). Leave a row blank if the member didn’t play. Position is auto-ranked unless you type one (use it for matchplay, scramble, countbacks).
+  Enter <b>gross</b> (we work out net &amp; estimate stableford) or <b>stableford points</b> (we work out the implied adjusted gross). Leave a row blank if the member didn’t play. Position is auto-ranked unless you type one (use it for matchplay, scramble, countbacks). Holes in one are for the Fantasy League (+25 each) and do not change Order of Merit points (use Bonus for those).
   <%= hcpFixed ? 'Handicaps are fixed: these scores do not change anyone’s handicap.' : (e.counts_handicap ? 'These scores will adjust handicaps automatically.' : 'This event does not count for handicap.') %></p>
 </div>
 <form class="card" method="post" action="/admin/events/<%= e.id %>/results" novalidate style="padding:8px 10px 18px"><%- include('../partials/csrf') %>
   <% if (formError) { %><p class="flash err" role="alert"><%= formError %></p><% } %>
-  <table class="rt rentry"><thead><tr><th>Player</th><th>Index</th><th>Gross</th><th>Adj. gross <span class="sr">(optional)</span></th><th>Stableford</th><th>Position</th><th>Bonus</th><th>Note</th></tr></thead><tbody>
+  <table class="rt rentry"><thead><tr><th>Player</th><th>Index</th><th>Gross</th><th>Adj. gross <span class="sr">(optional)</span></th><th>Stableford</th><th>Position</th><th>Bonus</th><th>Holes in one</th><th>Note</th></tr></thead><tbody>
   <% members.forEach(function(m){ const r = m.res; const sub = submitted && submitted['u'+m.id] ? submitted['u'+m.id] : null;
      const v = function(k, k2){ return sub ? (sub[k] || '') : (r && r[k2||k] != null ? r[k2||k] : ''); }; %>
     <tr><td class="first" data-l="Player"><div class="who"><span class="av sm" style="<%= avatarStyle(m.id) %>" aria-hidden="true"><%= initials(m.name) %></span><span><%= m.name %><small><%= m.rsvp==='going' ? '✅ RSVP going' : (m.rsvp==='waitlist' ? '⏳ waitlist' : '') %></small></span></div></td>
@@ -18,6 +18,7 @@
     <td data-l="Stableford"><input class="in" data-score name="rows[u<%= m.id %>][stableford]" inputmode="numeric" aria-label="Stableford points for <%= m.name %>" value="<%= v('stableford','stableford_in') %>"></td>
     <td data-l="Position"><input class="in" data-score name="rows[u<%= m.id %>][position]" inputmode="numeric" aria-label="Finishing position for <%= m.name %>" value="<%= v('position','position_in') %>"></td>
     <td data-l="Bonus pts"><input class="in" name="rows[u<%= m.id %>][bonus]" inputmode="numeric" aria-label="Bonus Order of Merit points for <%= m.name %>" value="<%= sub ? (sub.bonus||'') : (r && r.bonus ? r.bonus : '') %>"></td>
+    <td data-l="Holes in one"><input class="in" name="rows[u<%= m.id %>][aces]" inputmode="numeric" min="0" max="18" aria-label="Holes in one for <%= m.name %>" value="<%= sub ? (sub.aces||'') : (r && r.aces ? r.aces : '') %>"></td>
     <td class="note-c" data-l="Note"><input class="in" name="rows[u<%= m.id %>][note]" maxlength="120" aria-label="Note for <%= m.name %>" placeholder="e.g. 2 &amp; 1" value="<%= sub ? (sub.note||'') : (r && r.note ? r.note : '') %>"></td></tr>
   <% }) %></tbody></table>
   <div class="fld" style="margin:18px 8px 0"><label for="hl">Highlights of the day (one per line)</label><textarea class="in" id="hl" name="highlights" maxlength="800" placeholder="Nearest the pin: Callum (6ft 2in)&#10;Birdies on the day: 11"><%= e.highlights || '' %></textarea></div>

@@ -17,6 +17,9 @@ function migrate(db) {
   add('ryder_cups', 'audio', 'TEXT'); add('ryder_cups', 'audio_label', 'TEXT'); // optional per-year voice clip
   add('users', 'username', 'TEXT'); // member login name (admin-set); unique index (NOCASE) is created in schema.sql
   add('results', 'hcp_played', 'REAL'); add('courses', 'holes', 'TEXT'); // JSON [{par,si}] x18 for hole-by-hole scoring // historical: the handicap a player actually played off (imported seasons)
+  add('results', 'aces', 'INTEGER NOT NULL DEFAULT 0');
+  add('fantasy_teams', 'triple_event_id', 'INTEGER');
+  add('fantasy_teams', 'triple_set_at', 'TEXT');
 }
 
 /**

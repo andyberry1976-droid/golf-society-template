@@ -178,8 +178,15 @@ function fantasyPage(req, res, extra = {}) {
   const teams = FA.teams(db, season);
   const myTeam = req.user && season === require('../lib/fantasy').MEMBER_TEAM_SEASON ? { team: teams.find((t) => t.user_id === req.user.id) || null, lock: require('../lib/fantasy-lock').memberLock(db, season) } : null;
   const ml = teams.length ? require('../lib/fantasy').monthly(db, season, teams, R, PP) : null;
+  const Chip = require('../lib/fantasy-chip');
+  for (const t of teams) {
+    const scored = ml && ml.squads.find((x) => x.team.id === t.id);
+    const st = Chip.state(db, t, season);
+    t.tripleLabel = (scored && scored.tripleLabel) || (st.event && st.usedLabel) || null;
+  }
   const mini = miniTables(req, teams, ml);
   if (myTeam) myTeam.mini = myTeam.team ? require('../lib/fantasy-mini').forTeam(mini, myTeam.team.id) : null;
+  if (myTeam && myTeam.team) myTeam.chip = Chip.state(db, myTeam.team, season);
   res.render('fantasy', {
     myTeam, mini,
     title: 'Fantasy League', active: 'fantasy', R, PP, prices: shown, teams, isAdmin, season, ml,
@@ -221,15 +228,16 @@ function memberTarget(req, res) {
   const row = db.prepare('SELECT id FROM fantasy_teams WHERE season=? AND user_id=? ORDER BY id LIMIT 1').get(base.season, req.user.id);
   return { ...base, team: row ? require('../lib/fantasy-admin').getTeam(db, base.season, row.id) : null, lock: require('../lib/fantasy-lock').memberLock(db, base.season) };
 }
-const lockedPage = (req, res, t, status = 200) => res.status(status).render('fantasy-my-team-locked', { title: 'Teams locked', active: 'fantasy', season: t.season, team: t.team, lock: t.lock, myMini: t.team ? myMini(req, t.team.id) : null });
+const lockedPage = (req, res, t, status = 200) => res.status(status).render('fantasy-my-team-locked', { title: 'Teams locked', active: 'fantasy', season: t.season, team: t.team, lock: t.lock, myMini: t.team ? myMini(req, t.team.id) : null, chip: t.team ? require('../lib/fantasy-chip').state(req.app.locals.db, t.team, t.season) : null, chipAction: t.team ? '/fantasy-league/my-team/triple-captain' : null, errors: t.chipErrors || {} });
 function myTeamPage(req, res, t, { values = null, errors = {} } = {}) {
   const players = require('../lib/fantasy-admin').pool(req.app.locals.db, t.season, t.prices);
   const v = values || (t.team ? { team_name: t.team.team_name, slots: t.team.picks.map((p) => p.name), captain: t.team.captain } : {});
-  res.render('fantasy-my-team', { title: t.team ? 'Change my team' : 'Pick my team', active: 'fantasy', R: t.R, season: t.season, players, team: t.team, values: v, errors, myMini: t.team ? myMini(req, t.team.id) : null });
+  res.render('fantasy-my-team', { title: t.team ? 'Change my team' : 'Pick my team', active: 'fantasy', R: t.R, season: t.season, players, team: t.team, values: v, errors, myMini: t.team ? myMini(req, t.team.id) : null, chip: t.team ? require('../lib/fantasy-chip').state(req.app.locals.db, t.team, t.season) : null, chipAction: t.team ? '/fantasy-league/my-team/triple-captain' : null });
 }
 router.get('/fantasy-league/my-team', requireLogin, wrap((req, res) => {
   const t = memberTarget(req, res); if (!t) return;
-  if (t.lock.locked) return lockedPage(req, res, t); // locks at the season's first tee time
+  if (t.lock.locked && !t.team) return lockedPage(req, res, t); // no team after first tee: can’t enter
+  if (t.lock.locked) return lockedPage(req, res, t); // squad locked; chip form still on this page
   myTeamPage(req, res, t);
 }));
 router.post('/fantasy-league/my-team', requireLogin, wrap((req, res) => {
@@ -244,6 +252,20 @@ router.post('/fantasy-league/my-team', requireLogin, wrap((req, res) => {
   else q.audit(db, req.user.id, 'fantasy_member_add_team', `${season}: team ${r.row.id} "${r.row.team_name}" (${r.row.manager_name}) by the member; ${desc}`);
   req.flash('ok', `${t.team ? 'Saved' : 'Entered'} “${r.row.team_name}” (£${r.row.cost}m, captain ${r.row.captain}). It’s live in the league.`);
   res.redirect('/fantasy-league#fl-my-team');
+}));
+router.post('/fantasy-league/my-team/triple-captain', requireLogin, wrap((req, res) => {
+  const t = memberTarget(req, res); if (!t) return;
+  const db = req.app.locals.db; const Chip = require('../lib/fantasy-chip');
+  if (!t.team) { req.flash('err', 'Save your team first, then pick an event for the Triple Captain chip.'); return res.redirect('/fantasy-league/my-team'); }
+  const r = Chip.setChip(db, t.team, t.season, req.body.triple_event_id);
+  if (!r.ok) {
+    res.status(422);
+    if (t.lock.locked) return lockedPage(req, res, { ...t, chipErrors: r.errors }, 422);
+    return myTeamPage(req, res, t, { errors: r.errors });
+  }
+  q.audit(db, req.user.id, 'fantasy_triple_captain', `${t.season}: team ${t.team.id} "${t.team.team_name}" by its member; ${r.cleared ? 'cleared' : 'set on ' + r.event.title}`);
+  req.flash('ok', r.cleared ? 'Triple Captain chip cleared.' : `Triple Captain chip set for ${r.event.title}. Your captain will score ×3 that event.`);
+  res.redirect('/fantasy-league/my-team');
 }));
 router.post('/fantasy-league/admin/teams/:id(\\d+)/delete', faAdmin, wrap((req, res) => {
   const db = req.app.locals.db; const FA = require('../lib/fantasy-admin'); const { season } = fantasyBase(req);

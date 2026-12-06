@@ -1,7 +1,7 @@
 'use strict';
 // Fantasy League 2027 scoring rules (no team picking yet) and the 2026 simulation used to set player prices.
 const PLACE_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]; // 1st..10th
-const RULES = { budget: 50, squad: 5, beatHandicap: 3, beatHandicapAt: 36, birdie: 2, played: 3, longestDrive: 5, woodenSpoon: -5 };
+const RULES = { budget: 50, squad: 5, beatHandicap: 3, beatHandicapAt: 36, birdie: 2, ace: 25, played: 3, longestDrive: 5, woodenSpoon: -5 };
 
 /** Points for a finishing position shared by `tied` players: the average of the places they cover. */
 function placePoints(position, tied = 1, places = PLACE_POINTS) {
@@ -57,9 +57,9 @@ function livePrices(db, year, { R = RULES, places = PLACE_POINTS, lo = 3, hi = 1
   return { season: year + 1, basedOn: year, players };
 }
 /** One event's fantasy points per golfer (user_id -> points): place points (top 10, ties averaged) + playing + beat handicap
- *  + birdies (Birdie League entry) + wooden spoon. Nearest the pin, blobs and match play never score. */
+ *  + birdies (Birdie League entry) + holes in one + wooden spoon. Nearest the pin, blobs and match play never score. */
 function eventPoints(db, eventId, R = RULES, places = PLACE_POINTS) {
-  const rows = db.prepare('SELECT user_id, position, stableford FROM results WHERE event_id=? AND position IS NOT NULL').all(eventId);
+  const rows = db.prepare('SELECT user_id, position, stableford, COALESCE(aces, 0) AS aces FROM results WHERE event_id=? AND position IS NOT NULL').all(eventId);
   const out = new Map(); if (!rows.length) return out;
   const cnt = {}; for (const r of rows) cnt[r.position] = (cnt[r.position] || 0) + 1;
   const last = Math.max(...rows.map((r) => r.position));
@@ -70,6 +70,7 @@ function eventPoints(db, eventId, R = RULES, places = PLACE_POINTS) {
     if (r.stableford != null && r.stableford >= R.beatHandicapAt) p += R.beatHandicap;
     if (r.position === last && rows.length > 1) p += R.woodenSpoon;
     p += R.birdie * (bird.get(r.user_id) || 0);
+    p += (R.ace || 0) * (r.aces || 0);
     out.set(r.user_id, p);
   }
   return out;
@@ -95,23 +96,34 @@ function seasonMonths(db, year) {
  */
 function monthly(db, season, teams, R = RULES, places = PLACE_POINTS) {
   const months = seasonMonths(db, season); const idx = new Map(months.map((m, i) => [m.key, i]));
-  const evs = db.prepare(`SELECT e.id, e.event_date FROM events e JOIN seasons s ON s.id=e.season_id WHERE s.year=? AND e.status='completed'
+  const evs = db.prepare(`SELECT e.id, e.title, e.event_date, e.tee_time FROM events e JOIN seasons s ON s.id=e.season_id WHERE s.year=? AND e.status='completed'
     AND EXISTS (SELECT 1 FROM results r WHERE r.event_id=e.id AND r.position IS NOT NULL) ORDER BY e.event_date, e.id`).all(season);
-  const byUid = new Map(); const byName = new Map(); const played = new Set();
+  const Chip = require('./fantasy-chip');
+  const played = new Set();
   const names = new Map(db.prepare('SELECT id, name FROM users').all().map((u) => [u.id, String(u.name).trim().toLowerCase()]));
-  for (const e of evs) {
-    const mi = idx.get(String(e.event_date).slice(0, 7)); if (mi == null) continue; played.add(mi);
-    for (const [uid, p] of eventPoints(db, e.id, R, places)) {
-      const a = byUid.get(uid) || Array(months.length).fill(0); a[mi] += p; byUid.set(uid, a);
-      const n = names.get(uid); if (n) byName.set(n, a);
-    }
-  }
+  const idOf = new Map(); for (const [id, n] of names) if (!idOf.has(n)) idOf.set(n, id);
+  const evRows = evs.map((e) => {
+    const mi = idx.get(String(e.event_date).slice(0, 7));
+    if (mi != null) played.add(mi);
+    return { e, mi, start: Chip.eventStart(e), pts: eventPoints(db, e.id, R, places) };
+  });
+  const ptsFor = (pick, pts) => {
+    if (pick.user_id && pts.has(pick.user_id)) return pts.get(pick.user_id);
+    const id = idOf.get(String(pick.name).trim().toLowerCase());
+    return id && pts.has(id) ? pts.get(id) : 0;
+  };
+  const k = (s) => String(s || '').trim().toLowerCase();
   const zero = () => months.map((m, i) => (played.has(i) ? 0 : null));
   const squads = teams.map((t) => {
+    const cap = k(t.captain);
     const players = t.picks.map((p) => {
-      const base = (p.user_id && byUid.get(p.user_id)) || byName.get(String(p.name).trim().toLowerCase());
-      const captain = p.name === t.captain; const mult = captain ? 2 : 1;
-      const ms = zero().map((v, i) => (v == null ? null : r1((base ? base[i] : 0) * mult)));
+      const ms = zero();
+      for (const ev of evRows) {
+        if (ev.mi == null) continue;
+        const mult = k(p.name) === cap ? Chip.captainMult(t, ev.e, ev.start) : 1;
+        ms[ev.mi] = r1((ms[ev.mi] || 0) + ptsFor(p, ev.pts) * mult);
+      }
+      const captain = k(p.name) === cap;
       return { name: p.name, user_id: p.user_id || null, price: p.price, captain, months: ms, total: r1(ms.reduce((s, v) => s + (v || 0), 0)) };
     });
     return { team: t, players };
@@ -122,6 +134,18 @@ function monthly(db, season, teams, R = RULES, places = PLACE_POINTS) {
   }).sort((a, b) => b.total - a.total || a.team.team_name.localeCompare(b.team.team_name));
   grid.forEach((g, i) => { g.pos = i && grid[i - 1].total === g.total ? grid[i - 1].pos : i + 1; });
   grid.forEach((g, i) => { g.tied = grid.some((o, j) => j !== i && o.pos === g.pos); });
+  for (const g of grid) {
+    const ev = evRows.find((r) => r.e && r.e.id === g.team.triple_event_id);
+    const used = ev && Chip.captainMult(g.team, ev.e, ev.start) === 3;
+    g.tripleMonth = used ? ev.mi : null;
+    g.tripleLabel = used ? ev.e.title : null;
+  }
+  for (const s of squads) {
+    const ev = evRows.find((r) => r.e && r.e.id === s.team.triple_event_id);
+    const used = ev && Chip.captainMult(s.team, ev.e, ev.start) === 3;
+    s.tripleMonth = used ? ev.mi : null;
+    s.tripleLabel = used ? ev.e.title : null;
+  }
   return { months, grid, squads, scored: played.size > 0 };
 }
 // Logged-in members may pick (and change) their own team only for this Fantasy League season.

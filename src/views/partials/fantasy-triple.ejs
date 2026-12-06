@@ -1,0 +1,26 @@
+<% const ch = typeof chip !== 'undefined' && chip; const ter = (typeof errors !== 'undefined' && errors) || (typeof er !== 'undefined' && er) || {}; if (ch) { %>
+<section class="card fb-triple" id="fb-triple" aria-labelledby="fb-triple-h">
+  <h2 id="fb-triple-h">Triple Captain chip</h2>
+  <p class="hint" id="fb-triple-label" style="margin-top:8px;font-weight:700"><%= ch.label %></p>
+  <% if (ch.spent) { %>
+  <p id="fb-triple-used" style="margin-top:8px">Used on <strong><%= ch.usedLabel %></strong>.</p>
+  <% if (ter.triple) { %><p class="ferr" id="fb-triple-e" role="alert"><%= ter.triple %></p><% } %>
+  <% } else if (typeof chipAction !== 'undefined' && chipAction) { %>
+  <form class="form" id="fb-triple-form" method="post" action="<%= chipAction %>" novalidate style="margin-top:10px">
+    <%- include('csrf') %>
+    <div class="fld"><label for="fb-triple-event">Use the chip on</label>
+      <select class="in" id="fb-triple-event" name="triple_event_id"<%- ter.triple ? ' aria-describedby="fb-triple-e" aria-invalid="true"' : '' %>>
+        <option value="">Not yet — save it for a later event</option>
+        <% ch.options.forEach(function(e){ %>
+        <option value="<%= e.id %>"<%= ch.eventId === e.id ? ' selected' : '' %>><%= e.title %> (<%= e.event_date %><%= e.tee_time ? ', ' + e.tee_time : '' %>)</option>
+        <% }) %>
+      </select>
+      <% if (ter.triple) { %><p class="ferr" id="fb-triple-e" role="alert"><%= ter.triple %></p><% } %>
+    </div>
+    <p><button class="btn btn-pk" id="fb-triple-save" type="submit"><%= ch.pending ? 'Change Triple Captain event' : 'Save Triple Captain event' %></button></p>
+  </form>
+  <% } else if (ch.pending) { %>
+  <p id="fb-triple-pending" style="margin-top:8px">Set for <strong><%= ch.usedLabel %></strong>.</p>
+  <% } %>
+</section>
+<% } %>

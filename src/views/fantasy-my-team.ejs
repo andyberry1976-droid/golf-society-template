@@ -20,6 +20,7 @@
     <p class="hint">Exactly <%= R.squad %> different players, total £<%= R.budget %>m or less. The captain must be one of your picks.</p>
     <p><button class="btn btn-pk" id="fb-save"><%= team ? 'Save my team' : 'Enter my team' %></button> <a class="btn btn-wh" href="/fantasy-league">Cancel</a></p>
   </form>
+  <%- include('partials/fantasy-triple') %>
   <% if (typeof myMini !== 'undefined' && myMini && (myMini.league || myMini.any)) { %>
   <section class="card" id="fl-my-mini-card" aria-labelledby="fl-my-mini-h"><h2 id="fl-my-mini-h">Mini-league</h2>
     <%- include('partials/fantasy-my-mini', { mm: myMini }) %>

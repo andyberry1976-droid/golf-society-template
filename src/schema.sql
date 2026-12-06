@@ -129,6 +129,7 @@ CREATE TABLE IF NOT EXISTS results (
   stableford_in INTEGER,
   position_in INTEGER,
   bonus INTEGER NOT NULL DEFAULT 0,
+  aces INTEGER NOT NULL DEFAULT 0, -- holes in one in this event (Fantasy League +25 each)
   note TEXT,
   hcp_played REAL, -- historical import: handicap actually played off (overrides the running handicap for this result only)
   -- derived (recomputed by the handicap/points engine)
@@ -472,7 +473,9 @@ CREATE TABLE IF NOT EXISTS fantasy_teams (
   picks TEXT NOT NULL, -- JSON [{name, user_id, price}] as priced when entered
   captain TEXT NOT NULL,
   created_by INTEGER,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  triple_event_id INTEGER REFERENCES events(id) ON DELETE SET NULL,
+  triple_set_at TEXT -- Europe/London 'YYYY-MM-DDTHH:MM' when the Triple Captain chip was last set
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_fantasy_teams_name ON fantasy_teams(season, team_name COLLATE NOCASE);
 
