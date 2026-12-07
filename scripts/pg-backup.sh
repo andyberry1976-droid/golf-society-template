@@ -6,7 +6,7 @@ set -euo pipefail
 : "${DATABASE_URL:?Set DATABASE_URL (never commit it)}"
 mkdir -p backups
 out="backups/demo-$(date +%Y%m%d-%H%M).dump"
-pg_dump --format=custom --no-owner --no-privileges --table=app_snapshots --table=app_meta --dbname="$DATABASE_URL" --file="$out"
+pg_dump --format=custom --no-owner --no-privileges --table="${PG_TABLE_PREFIX:-}app_snapshots" --table="${PG_TABLE_PREFIX:-}app_meta" --dbname="$DATABASE_URL" --file="$out"
 echo "Saved $out"
 # Also grab the latest app database as a plain SQLite file you can open anywhere:
 node "$(dirname "$0")/pg-export.js" "${out%.dump}.db"

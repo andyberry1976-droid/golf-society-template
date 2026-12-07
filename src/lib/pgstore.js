@@ -12,16 +12,30 @@
 const { Pool } = require('pg');
 
 const KEEP = 30;
-const MIGRATIONS = [
-  `CREATE TABLE IF NOT EXISTS app_snapshots (
+/**
+ * Optional table-name prefix (PG_TABLE_PREFIX, e.g. "mysociety_") so several society sites can share one
+ * Postgres database without touching each other's data. Unset/empty = the original names (app_snapshots, app_meta).
+ */
+function tablePrefix(p = process.env.PG_TABLE_PREFIX) {
+  const s = String(p == null ? '' : p).trim().toLowerCase();
+  if (s && !/^[a-z][a-z0-9_]{0,40}$/.test(s)) throw new Error('PG_TABLE_PREFIX must start with a letter and use only letters, digits or underscores');
+  return s;
+}
+const tableNames = (prefix = '') => ({ snapshots: `${prefix}app_snapshots`, meta: `${prefix}app_meta` });
+function migrations(prefix = '') {
+  const T = tableNames(prefix);
+  return [
+    `CREATE TABLE IF NOT EXISTS ${T.snapshots} (
      id BIGSERIAL PRIMARY KEY,
      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
      bytes INTEGER NOT NULL,
      reason TEXT,
      data BYTEA NOT NULL)`,
-  'CREATE INDEX IF NOT EXISTS app_snapshots_created ON app_snapshots(created_at DESC)',
-  `CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
-];
+    `CREATE INDEX IF NOT EXISTS ${T.snapshots}_created ON ${T.snapshots}(created_at DESC)`,
+    `CREATE TABLE IF NOT EXISTS ${T.meta} (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
+  ];
+}
+const MIGRATIONS = migrations('');
 
 const redact = (s) => String(s || '').replace(/postgres(ql)?:\/\/[^\s'"]+/gi, '[db-url]');
 
@@ -37,31 +51,31 @@ function makePool(url) {
 }
 
 class PgStore {
-  constructor(url) { this.pool = makePool(url); this.pool.on('error', (e) => console.error('pg pool error:', redact(e.message))); }
-  async migrate() { for (const sql of MIGRATIONS) await this.pool.query(sql); }
+  constructor(url, { prefix = tablePrefix() } = {}) { this.tables = tableNames(tablePrefix(prefix)); this.migrations = migrations(tablePrefix(prefix)); this.pool = makePool(url); this.pool.on('error', (e) => console.error('pg pool error:', redact(e.message))); }
+  async migrate() { for (const sql of this.migrations) await this.pool.query(sql); }
   async load() {
-    const r = await this.pool.query('SELECT data, created_at FROM app_snapshots ORDER BY id DESC LIMIT 1');
+    const r = await this.pool.query(`SELECT data, created_at FROM ${this.tables.snapshots} ORDER BY id DESC LIMIT 1`);
     return r.rows[0] ? { data: r.rows[0].data, at: r.rows[0].created_at } : null;
   }
   async save(buf, reason = 'change') {
     const c = await this.pool.connect();
     try {
       await c.query('BEGIN');
-      await c.query('INSERT INTO app_snapshots(bytes, reason, data) VALUES ($1,$2,$3)', [buf.length, reason, buf]);
-      await c.query('DELETE FROM app_snapshots WHERE id NOT IN (SELECT id FROM app_snapshots ORDER BY id DESC LIMIT $1)', [KEEP]);
+      await c.query(`INSERT INTO ${this.tables.snapshots}(bytes, reason, data) VALUES ($1,$2,$3)`, [buf.length, reason, buf]);
+      await c.query(`DELETE FROM ${this.tables.snapshots} WHERE id NOT IN (SELECT id FROM ${this.tables.snapshots} ORDER BY id DESC LIMIT $1)`, [KEEP]);
       await c.query('COMMIT');
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   }
   // ---- writer lease (see lib/handover.js) ----
-  async metaGet(key) { const r = await this.pool.query('SELECT value FROM app_meta WHERE key=$1', [key]); return r.rows[0] ? JSON.parse(r.rows[0].value) : null; }
-  async metaSet(key, v) { await this.pool.query('INSERT INTO app_meta(key,value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value', [key, JSON.stringify(v)]); }
+  async metaGet(key) { const r = await this.pool.query(`SELECT value FROM ${this.tables.meta} WHERE key=$1`, [key]); return r.rows[0] ? JSON.parse(r.rows[0].value) : null; }
+  async metaSet(key, v) { await this.pool.query(`INSERT INTO ${this.tables.meta}(key,value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value`, [key, JSON.stringify(v)]); }
   async claimWriter(me) { const prev = await this.metaGet('writer'); await this.metaSet('writer', { id: me, beat: Date.now() }); return prev; }
   getWriter() { return this.metaGet('writer'); }
-  async beat(me) { await this.pool.query("UPDATE app_meta SET value=$2 WHERE key='writer' AND value::json->>'id'=$1", [me, JSON.stringify({ id: me, beat: Date.now() })]); }
+  async beat(me) { await this.pool.query(`UPDATE ${this.tables.meta} SET value=$2 WHERE key='writer' AND value::json->>'id'=$1`, [me, JSON.stringify({ id: me, beat: Date.now() })]); }
   ack(me) { return this.metaSet('handover_ack', { from: me, at: Date.now() }); }
   getAck() { return this.metaGet('handover_ack'); }
-  async list() { const r = await this.pool.query('SELECT id, created_at, bytes, reason FROM app_snapshots ORDER BY id DESC'); return r.rows; }
-  async get(id) { const r = await this.pool.query('SELECT data, created_at FROM app_snapshots WHERE id=$1', [id]); return r.rows[0] || null; }
+  async list() { const r = await this.pool.query(`SELECT id, created_at, bytes, reason FROM ${this.tables.snapshots} ORDER BY id DESC`); return r.rows; }
+  async get(id) { const r = await this.pool.query(`SELECT data, created_at FROM ${this.tables.snapshots} WHERE id=$1`, [id]); return r.rows[0] || null; }
   async close() { await this.pool.end().catch(() => {}); }
 }
 
@@ -91,4 +105,4 @@ function attachAutosave(db, store, { delayMs = 1500, log = console } = {}) {
   };
 }
 
-module.exports = { PgStore, attachAutosave, redact, MIGRATIONS };
+module.exports = { PgStore, attachAutosave, redact, MIGRATIONS, migrations, tablePrefix, tableNames };

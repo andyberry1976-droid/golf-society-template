@@ -251,6 +251,9 @@ Setup:
 
 Local test against a local Postgres: `TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5432/test npm run test:pg`.
 
+Several sites can share one Postgres database: give each site its own `PG_TABLE_PREFIX` (e.g. `club_` → tables
+`club_app_snapshots` / `club_app_meta`). Leave it unset to keep the default table names (`app_snapshots`, `app_meta`).
+
 ## 7. Backups
 
 The whole society is one file. Three layers, pick at least the first two:
