@@ -4,6 +4,17 @@ const crypto = require('crypto');
 
 const DEMO_PASSWORD = 'flamingo-demo-1';
 
+/** EXTRA_ADMIN_EMAIL / EXTRA_ADMIN_PASSWORD / EXTRA_ADMIN_NAME, plus EXTRA_ADMIN_2_…, EXTRA_ADMIN_3_… up to 9. */
+function extraAdmins(env) {
+  const out = [];
+  for (let i = 1; i <= 9; i++) {
+    const p = i === 1 ? 'EXTRA_ADMIN' : `EXTRA_ADMIN_${i}`;
+    const email = String(env[`${p}_EMAIL`] || '').trim(); const password = String(env[`${p}_PASSWORD`] || '');
+    if (email) out.push({ email, password, name: String(env[`${p}_NAME`] || '').trim() || 'Test Admin', envName: p });
+  }
+  return out;
+}
+
 function load(env = process.env) {
   const production = env.NODE_ENV === 'production';
   const cfg = {
@@ -15,6 +26,8 @@ function load(env = process.env) {
     adminEmail: env.ADMIN_EMAIL || '',
     adminName: env.ADMIN_NAME || 'Society Admin',
     adminPassword: env.ADMIN_PASSWORD || '',
+    // optional extra admin logins, recreated on start when missing (survive a restart on a host with no persistent disk)
+    extraAdmins: extraAdmins(env),
     societyName: env.SOCIETY_NAME || 'Your Golf Society',
     secureCookies: production,
     loginLimit: { windowMs: 15 * 60 * 1000, limit: 10 },

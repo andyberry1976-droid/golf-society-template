@@ -70,6 +70,7 @@ production unless `SEED_DEMO=true`.
 | `SESSION_SECRET` | random per start in dev | **Required in production** (`openssl rand -hex 32`) |
 | `SOCIETY_FEATURES` | all on (Demo seed: `-rsvp`) | Default feature switches for a fresh database / seed, e.g. `-rsvp,-awards` or `rsvp=off`. Keys: `rsvp events oom birdie fedex matchplay majors fame handicaps records honours awards rules join profile_stats` |
 | `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` | – | Creates the first admin when the DB has no users. Password required in production |
+| `EXTRA_ADMIN_EMAIL`, `EXTRA_ADMIN_PASSWORD`, `EXTRA_ADMIN_NAME` | – | Optional extra admin login (e.g. for testing). Created on every start when no user has that email, so it survives a restart on a host with no persistent disk. Non-playing (hidden from players and leaderboards). Password must be 10+ characters. More: `EXTRA_ADMIN_2_EMAIL` … `EXTRA_ADMIN_9_…` |
 | `TRUST_PROXY` | – | Set `1` behind Fly/Render/Railway/nginx/Caddy so secure cookies and rate-limit IPs work |
 | `SOCIETY_NAME` | The Fairway Flamingos Golf Society | Only used when creating a brand-new database; afterwards edit in *Admin → Settings* |
 | `BCRYPT_ROUNDS` | `11` | bcrypt cost; tests use 4 |

@@ -34,6 +34,16 @@ function ensureAdmin(db, config) {
     if (process.env.SOCIETY_NAME) setSetting(db, 'society_name', config.societyName);
     console.log(`Created first admin ${config.adminEmail}${config.adminPassword ? '' : ` with one-time dev password ${pw} (set ADMIN_PASSWORD to choose your own)`}`);
   }
+  for (const x of config.extraAdmins || []) {
+    if (db.prepare('SELECT 1 FROM users WHERE lower(email)=lower(?)').get(x.email)) continue; // already there
+    if (!x.password || x.password.length < 10 || x.password === config.demoPassword) {
+      console.error(`!! ${x.envName}_EMAIL is set but ${x.envName}_PASSWORD is missing, shorter than 10 characters or the demo password: extra admin not created.`);
+      continue;
+    }
+    const id = users.createUser(db, { name: x.name, email: x.email, passwordHash: users.hashPassword(x.password), role: 'admin', index: null });
+    db.prepare('UPDATE users SET plays=0 WHERE id=?').run(id); // a testing/admin account, not a player
+    console.log(`Created extra admin ${x.email} (non-playing)`);
+  }
   if (config.production) {
     // Refuse to run in production while any admin/captain still uses the documented demo password.
     for (const u of db.prepare("SELECT email, password_hash FROM users WHERE role IN ('admin','captain') AND password_hash IS NOT NULL").all()) {
