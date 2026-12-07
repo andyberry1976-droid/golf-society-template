@@ -20,6 +20,8 @@ function migrate(db) {
   add('results', 'aces', 'INTEGER NOT NULL DEFAULT 0');
   add('fantasy_teams', 'triple_event_id', 'INTEGER');
   add('fantasy_teams', 'triple_set_at', 'TEXT');
+  add('events', 'fedex_grade', 'TEXT'); // FedEx points table for the event (sites with graded FedEx; NULL = the default grade)
+  add('users', 'plays', 'INTEGER NOT NULL DEFAULT 1'); // 0 = non-playing (e.g. a site admin): hidden from players, leaderboards and score entry
 }
 
 /**

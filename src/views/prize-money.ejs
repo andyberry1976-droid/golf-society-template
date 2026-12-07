@@ -1,5 +1,5 @@
 <%- include('partials/head') %>
-<%- include('partials/pagehero', {eyebrow: 'Season ' + year, heading: 'Prize Money', lead: 'Who’s been taking the society’s money home. Placings, nearest the pins and the odd bonus prize, event by event.', doodle: 's-trophy'}) %>
+<%- include('partials/pagehero', {key: 'prize-money', eyebrow: 'Season ' + year, heading: 'Prize Money', lead: 'Who’s been taking the society’s money home. Placings, nearest the pins and the odd bonus prize, event by event.', doodle: 's-trophy'}) %>
 <div class="page-body"><div class="wrap lift stack">
   <% if (years.length > 1) { %>
   <form method="get" action="/prize-money" class="sortrow" style="max-width:360px">

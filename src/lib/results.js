@@ -27,7 +27,26 @@ function parseRow(raw) {
  * Replace the results of an event. rows: [{ user_id, gross, adjusted_gross, stableford, position, bonus, note }]
  * Marks the event completed, recomputes handicaps, positions, points and honours.
  */
-function saveResults(db, eventId, rows, { complete = true } = {}) {
+/**
+ * Site-configured extras after results are saved (both off unless sites/<slug>/site.config.json sets them):
+ *  - rules.position_bonus {grades:[...], points:[10,9,...]}: bonus stableford points by finishing position at events of those FedEx grades;
+ *  - rules.fedex.auto: FedEx points filled from finishing positions (graded tables, lib/fedex.js).
+ */
+function afterSave(db, eventId) {
+  let site = null; try { site = require('../site').load(); } catch { /* */ }
+  const ev = db.prepare('SELECT * FROM events WHERE id=?').get(eventId);
+  if (!ev || !site || !site.rules) return;
+  const F = require('./fedex'); const sc = F.scheme(site);
+  const pb = site.rules.position_bonus;
+  if (pb && Array.isArray(pb.points) && (!pb.grades || pb.grades.includes(F.gradeOf(sc, ev)))) {
+    const upd = db.prepare('UPDATE results SET bonus=? WHERE id=?');
+    for (const r of db.prepare('SELECT id, position FROM results WHERE event_id=?').all(eventId)) upd.run(r.position ? (pb.points[r.position - 1] || 0) : 0, r.id);
+    recomputeAll(db);
+  }
+  if (sc && sc.auto && ev.counts_fedex) require('./comps').setCompScores(db, 'fedex', eventId, F.fromPositions(db, eventId, sc));
+}
+
+function saveResults(db, eventId, rows, { complete = true, auto = true } = {}) {
   const event = db.prepare('SELECT * FROM events WHERE id=?').get(eventId);
   if (!event) throw Object.assign(new Error('Event not found'), { code: 'NOT_FOUND' });
   const parsed = [];
@@ -59,8 +78,9 @@ function saveResults(db, eventId, rows, { complete = true } = {}) {
     if (complete && parsed.length) db.prepare("UPDATE events SET status='completed' WHERE id=? AND status!='cancelled'").run(eventId);
     if (!parsed.length && event.status === 'completed') db.prepare("UPDATE events SET status='scheduled' WHERE id=?").run(eventId);
     recomputeAll(db);
+    if (auto && parsed.length) afterSave(db, eventId);
   })();
   return { saved: parsed.length };
 }
 
-module.exports = { saveResults, parseRow };
+module.exports = { afterSave, saveResults, parseRow };

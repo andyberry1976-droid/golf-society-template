@@ -1,5 +1,5 @@
 <%- include('../partials/head') %>
-<%- include('../partials/pagehero', {eyebrow: 'Behind the scenes', heading: title, lead: typeof leadText !== 'undefined' ? leadText : '', doodle: 's-tee'}) %>
+<%- include('../partials/pagehero', {key: 'admin-_top', eyebrow: 'Behind the scenes', heading: title, lead: typeof leadText !== 'undefined' ? leadText : '', doodle: 's-tee'}) %>
 <div class="page-body"><div class="wrap lift">
 <nav class="atabs" aria-label="Admin sections">
   <% const tabs = [['dashboard','Dashboard','/admin'],['events','Events','/admin/events'],['comps','Birdies & FedEx','/admin/comps'],['matchplay','Matchplay','/admin/matchplay'],['tournaments','Majors','/admin/tournaments'],['courses','Courses','/admin/courses'],['awards','Awards','/admin/awards'],['records','Fun records','/admin/records'],['subs','Subs','/admin/subs'],['engine','Competitions','/admin/engine']];

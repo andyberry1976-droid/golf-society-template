@@ -2,7 +2,7 @@
 <% var half = function(v){ var w = Math.floor(v), h = v - w; return h ? (w ? w : '') + '½' : String(w); };
    var short = function(t){ return String(t).replace(/^Team /,''); };
    var res = function(m){ if (m.winner === 'H') return 'Halved'; var r = String(m.result || '').trim(); return r ? r.replace(/\bup\b/i, 'UP') : 'Won'; }; %>
-<%- include('partials/pagehero', {eyebrow: 'Team golf', heading: 'Ryder Cup', lead: cups.length ? 'Every ' + S.short_name + ' Ryder Cup on record: teams, captains, sessions and points. Pick a year to see every match.' : 'No Ryder Cups on record yet.', doodle: 's-trophy'}) %>
+<%- include('partials/pagehero', {key: 'ryder', eyebrow: 'Team golf', heading: 'Ryder Cup', lead: cups.length ? 'Every ' + S.short_name + ' Ryder Cup on record: teams, captains, sessions and points. Pick a year to see every match.' : 'No Ryder Cups on record yet.', doodle: 's-trophy'}) %>
 <section class="sec yl-sec" style="margin-top:-40px;padding-top:70px"><div class="wrap stack">
 <% if (years.length) { %>
   <form method="get" action="/ryder-cup" class="rc-pick" id="rc-pick">

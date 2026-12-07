@@ -1,5 +1,5 @@
 <%- include('partials/head') %>
-<%- include('partials/pagehero', {eyebrow: 'Side bets', heading: 'Birdie League', lead: 'Every birdie scores 1, every eagle scores 2. Most over the season takes the title.', doodle: 's-spark'}) %>
+<%- include('partials/pagehero', {key: 'birdie', eyebrow: 'Side bets', heading: 'Birdie League', lead: 'Every birdie scores 1, every eagle scores 2. Most over the season takes the title.', doodle: 's-spark'}) %>
 <section class="sec dark" style="margin-top:-40px;padding-top:60px"><div class="wrap stack">
   <%- include('partials/season-pick', {action: '/birdie-league'}) %>
   <%- include('partials/comp-prize-box', { box: typeof prizeBox === 'undefined' ? null : prizeBox }) %>

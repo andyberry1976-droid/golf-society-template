@@ -12,6 +12,9 @@ const DEFAULT_SOCIETY_HCP = {
   underAdd: 0.2, // added for scores under bufferLow
   fortyPlus: 40, fortyPlusCut: 1, // "any player scoring 40+ points will be cut a further shot"
   monthlyWinCut: 1, monthlyMinField: 9, // winners cut 1 shot in a monthly medal with 9+ players
+  // optional (off by default):
+  //  fortyPlusCutHigh + fortyPlusHighOver: a bigger 40+ cut for players whose index is above fortyPlusHighOver (e.g. 2 when over 14.9)
+  //  gradeWinCut: { <fedex grade>: shots } a different winner's cut by event grade, e.g. { "major": 1.5 }
 };
 
 function parseSocietyHcp(raw) {
@@ -44,7 +47,11 @@ function societyAdjustment(index, points, { winnerCut = 0, cfg = DEFAULT_SOCIETY
   const rule = cfg.categories.find((c) => c.cat === cat) || cfg.categories[cfg.categories.length - 1];
   if (points > cfg.bufferHigh) { const x = -(points - cfg.bufferHigh) * rule.cut; d += x; parts.push(`${points - cfg.bufferHigh} over buffer × ${rule.cut}`); }
   else if (points < cfg.bufferLow) { d += cfg.underAdd; parts.push(`under ${cfg.bufferLow} +${cfg.underAdd}`); }
-  if (cfg.fortyPlus && points >= cfg.fortyPlus) { d -= cfg.fortyPlusCut; parts.push(`${cfg.fortyPlus}+ pts −${cfg.fortyPlusCut}`); }
+  if (cfg.fortyPlus && points >= cfg.fortyPlus) {
+    const high = cfg.fortyPlusCutHigh != null && cfg.fortyPlusHighOver != null && index > cfg.fortyPlusHighOver;
+    const cut = high ? cfg.fortyPlusCutHigh : cfg.fortyPlusCut;
+    d -= cut; parts.push(`${cfg.fortyPlus}+ pts −${cut}`);
+  }
   if (winnerCut) { d -= winnerCut; parts.push(`winner −${winnerCut}`); }
   return { delta: round1(d), parts };
 }

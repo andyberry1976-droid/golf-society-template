@@ -1,5 +1,5 @@
 <%- include('partials/head') %>
-<%- include('partials/pagehero', {eyebrow: 'Team golf', heading: 'Texas Scramble', lead: 'Four-ball team scrambles. Just for fun: they don’t count towards the Order of Merit or any stats.', doodle: 's-flag'}) %>
+<%- include('partials/pagehero', {key: 'scramble', eyebrow: 'Team golf', heading: 'Texas Scramble', lead: 'Four-ball team scrambles. Just for fun: they don’t count towards the Order of Merit or any stats.', doodle: 's-flag'}) %>
 <div class="page-body"><div class="wrap lift stack">
   <% if (!events.length) { %><section class="card"><p>No scrambles on record yet.</p></section><% } %>
   <% events.forEach(function(e){ %>

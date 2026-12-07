@@ -24,6 +24,14 @@ function createUser(db, { name, email, passwordHash = null, role = 'member', ind
   return id;
 }
 
+/** A unique placeholder email for a player added without a login (never mailed: .invalid is reserved). */
+function placeholderEmail(db, name) {
+  const base = String(name).toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '') || 'player';
+  let e = `${base}@members.invalid`; let i = 2;
+  while (emailTaken(db, e)) e = `${base}.${i++}@members.invalid`;
+  return e;
+}
+
 function emailTaken(db, email) {
   return !!db.prepare('SELECT 1 FROM users WHERE email=?').get(email.toLowerCase());
 }
@@ -65,4 +73,4 @@ function endSessions(db, userId, keepSid = null) {
   db.prepare('DELETE FROM sessions WHERE data LIKE ? AND sid IS NOT ?').run(`%"userId":${Number(userId)}}%`, keepSid);
 }
 
-module.exports = { hashPassword, checkPassword, DUMMY_HASH, createUser, emailTaken, approveRequest, rejectRequest, USERNAME_RE, normUsername, usernameError, usernameTaken, findByUsername, endSessions };
+module.exports = { placeholderEmail, hashPassword, checkPassword, DUMMY_HASH, createUser, emailTaken, approveRequest, rejectRequest, USERNAME_RE, normUsername, usernameError, usernameTaken, findByUsername, endSessions };

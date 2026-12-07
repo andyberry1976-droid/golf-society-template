@@ -1,5 +1,5 @@
 <%- include('partials/head') %>
-<%- include('partials/pagehero', {eyebrow: S.short_name, heading: 'Meet the players', lead: 'Search, sort, and tap a card for the full profile — handicap history, stats and trophies.', doodle: 's-flam'}) %>
+<%- include('partials/pagehero', {key: 'players', eyebrow: S.short_name, heading: 'Meet the players', lead: 'Search, sort, and tap a card for the full profile — handicap history, stats and trophies.', doodle: 's-flam'}) %>
 <div class="page-body"><div class="wrap lift">
   <%- include('partials/season-pick-all', {action: '/players', withAll: true}) %>
   <form class="search-row card" method="get" action="/players" role="search" aria-label="Find players"><% if (seasons.length > 1) { %><input type="hidden" name="season" value="<%= allSeasons ? 'all' : (season ? season.id : '') %>"><% } %>

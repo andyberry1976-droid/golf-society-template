@@ -49,7 +49,7 @@ router.post('/comps/:event(\\d+)', wrap((req, res) => {
   try {
     let fedex;
     if (body.fill_fedex) fedex = comps.fedexFromPositions(db, id);
-    else fedex = read('fedex', 10);
+    else fedex = read('fedex', (require('../lib/fedex').scheme(req.app.locals.site) || { max: 10 }).max);
     // birdies: separate birdie and eagle boxes, eagles count 2
     const b = new Map(read('birdies', 18)); const e = new Map(read('eagles', 9));
     const merged = [...new Set([...b.keys(), ...e.keys()])].map((uid) => [uid, Soc.birdieValue(b.get(uid) || 0, e.get(uid) || 0)]);

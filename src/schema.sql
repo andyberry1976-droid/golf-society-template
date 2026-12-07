@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS users (
   achievements TEXT,
   subs_paid INTEGER NOT NULL DEFAULT 0,
   date_of_birth TEXT,
+  plays INTEGER NOT NULL DEFAULT 1, -- 0 = non-playing account (site admin etc.): not listed on players pages, leaderboards or score entry
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username COLLATE NOCASE);
@@ -99,6 +100,7 @@ CREATE TABLE IF NOT EXISTS events (
   counts_oom INTEGER NOT NULL DEFAULT 1,
   counts_birdie INTEGER NOT NULL DEFAULT 1, -- 0 = not a Birdie League event
   counts_fedex INTEGER NOT NULL DEFAULT 1, -- 0 = not a FedEx Cup event
+  fedex_grade TEXT, -- graded FedEx points table key (see lib/fedex.js); NULL = default grade
   points_multiplier REAL NOT NULL DEFAULT 1,
   allowance_pct INTEGER NOT NULL DEFAULT 95,
   honour_category_id INTEGER REFERENCES honour_categories(id) ON DELETE SET NULL,

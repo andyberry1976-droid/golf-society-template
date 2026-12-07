@@ -13,11 +13,12 @@
       <p class="hint">Captains can run events &amp; results. Admins can do everything.</p></div>
     <div class="fld"><label for="f-status">Status</label><select class="in" id="f-status" name="status"><option value="active"<%= values.status==='active' ? ' selected' : '' %>>Active</option><option value="disabled"<%= values.status==='disabled' ? ' selected' : '' %>>Disabled (can’t log in, hidden)</option></select></div>
   </div>
+  <div class="fld"><input type="hidden" name="plays_form" value="1"><label class="chk"><input type="checkbox" name="plays" value="1"<%= String(values.plays) !== '0' ? ' checked' : '' %>> Plays — untick for a non-playing account (e.g. a site admin): hidden from players pages, leaderboards and score entry</label></div>
   <%- include('../partials/field', {name:'date_of_birth', label:'Birthday (optional)', values: values, errors: errors, hint:'Day and month, e.g. 17 Oct. Add the year only if known (17/10/1976): it stays admin-only, the site only ever shows the day and month.'}) %>
   <h2 style="margin-top:12px">Society record</h2>
   <%- include('../partials/field', {name:'achievements', label:'Achievements code', values: values, errors: errors, hint:'Comma separated: HIOC (or HIOC2) hole-in-one club, * Major, £ Order of Merit, € European Open, M Matchplay, F FedEx. Repeat or prefix a number for multiples, e.g. HIOC2, ***, ££, 4M'}) %>
   <div class="cols2"><%- include('../partials/field', {name:'lowest_index', label:'Lowest ever handicap', values: values, errors: errors, attrs:'inputmode="decimal"'}) %>
-  <div class="fld"><label class="chk" style="margin-top:28px"><input type="checkbox" name="subs_paid" value="1"<%= String(values.subs_paid)==='1' ? ' checked' : '' %>> Subs paid (£20) — admins only</label></div></div>
+  <div class="fld"><label class="chk" style="margin-top:28px"><input type="checkbox" name="subs_paid" value="1"<%= String(values.subs_paid)==='1' ? ' checked' : '' %>> <%= copy.text('subs_label', 'Subs') %> paid — admins only</label></div></div>
   <button class="btn btn-pk" type="submit">Save member</button>
 </form>
 <form class="card form" id="member-login" method="post" action="/admin/members/<%= m.id %>/login" novalidate autocomplete="off"><%- include('../partials/csrf') %>

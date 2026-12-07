@@ -24,7 +24,7 @@ function list(db, eventId) {
 
 /** Active members not yet in the field. */
 function candidates(db, eventId) {
-  return db.prepare(`SELECT id, name, nickname, handicap_index FROM users WHERE status='active' AND id NOT IN (${FIELD_SQL}) ORDER BY name`).all({ e: eventId });
+  return db.prepare(`SELECT id, name, nickname, handicap_index FROM users WHERE status='active' AND plays=1 AND id NOT IN (${FIELD_SQL}) ORDER BY name`).all({ e: eventId });
 }
 
 const inField = (db, eventId, userId) => !!db.prepare(`SELECT 1 FROM (${FIELD_SQL}) WHERE user_id=@u`).get({ e: eventId, u: userId });

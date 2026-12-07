@@ -112,7 +112,7 @@ router.get('/players', wrap((req, res) => {
   const rows = db.prepare(`SELECT u.id,u.name,u.nickname,u.handicap_index,u.role,u.home_course,
       (SELECT COUNT(*) FROM results r JOIN events e ON e.id=r.event_id WHERE r.user_id=u.id AND e.status='completed' AND (@sid IS NULL OR e.season_id=@sid)) AS rounds,
       (SELECT COUNT(*) FROM results r JOIN events e ON e.id=r.event_id WHERE r.user_id=u.id AND e.status='completed' AND r.position=1 AND (@sid IS NULL OR e.season_id=@sid)) AS wins
-    FROM users u WHERE u.status='active' AND (? = '' OR u.name LIKE ? ESCAPE '\\' OR IFNULL(u.nickname,'') LIKE ? ESCAPE '\\')`)
+    FROM users u WHERE u.status='active' AND u.plays=1 AND (? = '' OR u.name LIKE ? ESCAPE '\\' OR IFNULL(u.nickname,'') LIKE ? ESCAPE '\\')`)
     .all({ sid }, term, '%' + term.replace(/[\\%_]/g, '\\$&') + '%', '%' + term.replace(/[\\%_]/g, '\\$&') + '%');
   const surname = (n) => n.trim().split(/\s+/).pop().toLowerCase();
   rows.sort((a, b) => {
@@ -121,7 +121,7 @@ router.get('/players', wrap((req, res) => {
     else r = (a[SORTS[sort]] ?? 99) - (b[SORTS[sort]] ?? 99);
     return (dir === 'asc' ? r : -r) || a.id - b.id;
   });
-  const total = db.prepare("SELECT COUNT(*) n FROM users WHERE status='active'").get().n;
+  const total = db.prepare("SELECT COUNT(*) n FROM users WHERE status='active' AND plays=1").get().n;
   res.render('players', { title: 'Players', active: 'players', rows, term, sort, dir, total, seasons: q.seasons(db), season, allSeasons });
 }));
 
@@ -155,7 +155,7 @@ function profileExtras(db, p, S) {
   }
   const lowest = [p.lowest_index, ...db.prepare('SELECT index_after FROM handicap_history WHERE user_id=?').all(p.id).map((h) => h.index_after)].filter((v) => v != null);
   return {
-    badges: Soc.badges(a), titles: Soc.titleCount(a), code: p.achievements, season,
+    ...(() => { const X = comps.extraBadges(db); const xb = X.forUser(p.id); return { badges: Soc.badges(a).concat(xb), titles: Soc.titleCount(a) + xb.reduce((s, b) => s + b.n, 0) }; })(), code: p.achievements, season,
     playing: Soc.playingFromIndex(p.handicap_index), cat: Soc.category(p.handicap_index, cfg),
     lowest: lowest.length ? Math.min(...lowest) : null, jan: jan ? jan.index_after : null, seasonTotals,
   };

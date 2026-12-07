@@ -167,6 +167,25 @@ competitions or CONGU/WHS affiliation.
 * **Awards:** *Admin → Awards* — create award types (Wooden Spoon, Sandbagger of the Year, …), see suggested winners
   (Wooden Spoon = fewest Order of Merit points, Sandbagger = highest average stableford, Mr Consistency, Most Improved), and grant per season with a funny citation.
 
+### Optional per-site rules and wording (all off by default)
+
+Set these in `sites/<slug>/site.config.json`; a site without them behaves exactly as before.
+
+| Key | What it does |
+|---|---|
+| `rules.fedex` | Graded FedEx points: `grades` (`{key: {label, points: [1st, 2nd, …]}}`), `default_grade`, `ties` (`same` or `split`), `auto` (fill FedEx points from positions whenever results are saved or imported), `season_honour` (closing a season adds the FedEx leader to the roll of honour). Each event picks its grade on the event form. |
+| `rules.position_bonus` | `{grades: ["tc"], points: [10, 9, …]}`: bonus stableford points by finishing position at events of those grades (e.g. a Tour Championship). |
+| `rules.scoring.options.tiebreak` | `"average"`: Order of Merit ties on total go to the higher average over all rounds. |
+| `rules.handicap.options.fortyPlusCutHigh` / `fortyPlusHighOver` | A bigger 40+ cut for handicaps above the threshold. |
+| `rules.handicap.options.gradeWinCut` | Winner's cut by event grade, e.g. `{"major": 1.5}`. |
+| `rules.season_end_cuts` | `[{category, cut}]`: Admin → Seasons shows "Apply end-of-season cuts" on a closed season (runs once, can be undone). |
+| `hall_of_fame.extra_badges` | `[{category, key, label, plural, icon}]`: extra hall-of-fame badges counted from the roll of honour. |
+| `copy.pages.<page>` | `{eyebrow, heading, lead}` overrides a page's heading block (`<page>` = the view name, e.g. `fedex`, `rules`, `competitions`). |
+| `copy.text.<key>` | Other wording: `fedex_lead`, `fedex_card`, `fedex_admin_hint`, `fedex_grades_note`, `oom_card`, `competitions_lead`, `ryder_card`, `rules_winner_cuts`, `rules_top_band`, `subs_label`. |
+| `branding.hero_pattern.colors` | `[squiggle1, squiggle2, dot]` recolours the hero squiggles. |
+
+Accounts can be marked as non-playing (Admin → Members → untick "Plays"): they are left off player lists, leaderboards and score entry. The admin account created from `ADMIN_EMAIL` starts as non-playing. Players can be added without a login by leaving email and password blank.
+
 ## 6. Deploying
 
 The app is a single Node process + a single SQLite file, so it needs **one always-on instance with a persistent volume**

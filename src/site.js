@@ -111,10 +111,29 @@ function themeCss(c) {
   const decl = Object.entries(cols).filter(([k, v]) => COLOR_VARS[k] && HEX.test(v)).map(([k, v]) => `${COLOR_VARS[k]}:${v}`).join(';');
   let extra = '';
   try { if (c && c.dir) { const f = path.join(c.dir, 'theme.css'); if (fs.existsSync(f)) extra = fs.readFileSync(f, 'utf8').replace(/<\/style/gi, ''); } } catch (_) { /* optional per-site stylesheet */ }
-  return (decl ? `:root{${decl}}` : '') + extra;
+  return (decl ? `:root{${decl}}` : '') + heroPatternCss(c) + extra;
+}
+
+/** branding.hero_pattern {colors:[squiggle1, squiggle2, dot]} recolours the hero squiggles (default yellow/pink/white). */
+function heroPatternCss(c) {
+  const hp = c && c.branding && c.branding.hero_pattern;
+  if (!hp || !Array.isArray(hp.colors)) return '';
+  const [a, b, d] = [0, 1, 2].map((i) => (HEX.test(hp.colors[i] || '') ? hp.colors[i] : ['#ffd23f', '#ff6fc1', '#ffffff'][i]).replace('#', '%23'));
+  const svg = (star) => `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='none' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M20 30q8-10 16 0t16 0' stroke='${a}'/%3E%3Cpath d='M100 110q8-10 16 0t16 0' stroke='${b}'/%3E%3C/g%3E%3Ccircle cx='120' cy='30' r='5' fill='${d}'/%3E%3Ccircle cx='40' cy='120' r='5' fill='${a}'/%3E${star ? `%3Cpath d='M70 70l6 10 10 2-8 7 2 11-10-5-10 5 2-11-8-7 10-2z' fill='${b}' transform='scale(.6) translate(60 40)'/%3E` : ''}%3C/svg%3E")`;
+  return `.hero:before{background:${svg(true)}}.page-hero:before{background:${svg(false)}}`;
+}
+
+/** Per-site wording: copy.pages.<key> {eyebrow, heading, lead} for page heroes, copy.text.<key> for other snippets. */
+function copyFor(c) {
+  const cp = (c && c.copy) || {};
+  const pages = cp.pages || {}; const text = cp.text || {};
+  return {
+    page: (key) => pages[key] || {},
+    text: (key, fallback) => (Object.prototype.hasOwnProperty.call(text, key) ? (Array.isArray(text[key]) ? text[key].join('\n') : text[key]) : fallback),
+  };
 }
 
 /** The starter kit's old “Rebrand me…” footer text: a setup prompt, never shown to the public. */
 const isPlaceholderBlurb = (t) => /Rebrand me in Admin/i.test(String(t || ''));
 
-module.exports = { isPlaceholderBlurb, load, validate, toSettings, themeCss, dirFor, SITES_DIR, FEATURE_NAMES, COLOR_VARS, ConfigError };
+module.exports = { copyFor, heroPatternCss, isPlaceholderBlurb, load, validate, toSettings, themeCss, dirFor, SITES_DIR, FEATURE_NAMES, COLOR_VARS, ConfigError };

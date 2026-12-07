@@ -17,7 +17,7 @@ const standings = require('./standings');
  */
 function societyContext(db, cfg) {
   const ctx = new Map();
-  const events = db.prepare("SELECT e.id, e.tournament_id, e.round_no, e.event_date FROM events e WHERE e.status='completed'").all();
+  const events = db.prepare("SELECT e.id, e.tournament_id, e.round_no, e.event_date, e.fedex_grade FROM events e WHERE e.status='completed'").all();
   const rowsFor = db.prepare('SELECT user_id, stableford_in, position_in FROM results WHERE event_id=?');
   const pickWinners = (rows, valueOf) => {
     const p1 = rows.filter((r) => r.position_in === 1).map((r) => r.user_id);
@@ -33,7 +33,7 @@ function societyContext(db, cfg) {
     if (e.tournament_id) { if (!tours.has(e.tournament_id)) tours.set(e.tournament_id, []); tours.get(e.tournament_id).push(e); continue; }
     const rows = rowsFor.all(e.id);
     const field = rows.length;
-    ctx.set(e.id, { field, winners: field >= cfg.monthlyMinField ? pickWinners(rows, (r) => r.stableford_in) : new Set(), winnerCut: cfg.monthlyWinCut });
+    ctx.set(e.id, { field, winners: field >= cfg.monthlyMinField ? pickWinners(rows, (r) => r.stableford_in) : new Set(), winnerCut: (cfg.gradeWinCut && e.fedex_grade && cfg.gradeWinCut[e.fedex_grade] != null) ? Number(cfg.gradeWinCut[e.fedex_grade]) : cfg.monthlyWinCut });
   }
   for (const [tid, evs] of tours) {
     const t = db.prepare('SELECT * FROM tournaments WHERE id=?').get(tid);
@@ -164,6 +164,7 @@ function syncHonours(db) {
       if (table.length && table[0].total > 0) ins.run(oom.id, s.year, table[0].user_id, null, `${table[0].total} season pts`, null, s.id);
     }
   }
+  require('./season-end').fedexHonours(db, ins); // only when the site config asks for it
 }
 
 /** Leaderboard for a multi-round tournament (sum of stableford over the rounds; 0/blank = did not play). */

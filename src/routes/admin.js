@@ -94,20 +94,25 @@ router.post('/members', adminOnly, wrap((req, res) => {
   const db = req.app.locals.db;
   const f = form(req.body);
   const name = f.str('name', { min: 2, max: 80, label: 'Name' });
-  const email = f.email('email');
-  const pw = f.password('password');
+  // a player can be added without a login: leave email and password blank (a placeholder email is stored)
+  const wantsLogin = String((req.body || {}).email || '').trim() !== '' || String((req.body || {}).password || '').trim() !== '';
+  const email = wantsLogin ? f.email('email') : users.placeholderEmail(db, name);
+  const pw = wantsLogin ? f.password('password') : null;
+  const nick = f.str('nickname', { max: 40 });
   const idx = f.num('index', { min: -10, max: 54, optional: true, label: 'Handicap' });
   const role = f.oneOf('role', ['member', 'captain', 'admin'], { label: 'Role' });
-  if (f.ok && users.emailTaken(db, email)) f.fail('email', 'That email is already used');
+  if (f.ok && !wantsLogin && role !== 'member') f.fail('email', 'Captains and admins need an email and password to log in');
+  if (f.ok && wantsLogin && users.emailTaken(db, email)) f.fail('email', 'That email is already used');
   if (!f.ok) {
     return render(res.status(422), 'members', {
       title: 'Members', adminTab: 'members', values: f.values, errors: f.errors,
       members: db.prepare(`SELECT u.*, (SELECT COUNT(*) FROM results r WHERE r.user_id=u.id) AS rounds FROM users u ORDER BY u.status, u.name`).all(),
     });
   }
-  const id = users.createUser(db, { name, email, passwordHash: users.hashPassword(pw), role, index: idx });
+  const id = users.createUser(db, { name, email, passwordHash: pw ? users.hashPassword(pw) : null, role, index: idx, nickname: nick || null });
+  if (!f.bool('plays') && req.body && req.body.plays_form) db.prepare('UPDATE users SET plays=0 WHERE id=?').run(id);
   Q.audit(db, req.user.id, 'create_member', `user ${id}`);
-  req.flash('ok', `${name} added. Share the password with them privately and ask them to change it.`);
+  req.flash('ok', pw ? `${name} added. Share the password with them privately and ask them to change it.` : `${name} added as a player (no login).`);
   res.redirect('/admin/members/' + id);
 }));
 
@@ -138,11 +143,12 @@ router.post('/members/:id(\\d+)', adminOnly, wrap((req, res) => {
   const ach = f.str('achievements', { max: 120, label: 'Achievements' });
   const lowest = f.num('lowest_index', { min: -10, max: 54, optional: true, label: 'Lowest ever handicap' });
   const subs = f.bool('subs_paid') ? 1 : 0;
+  const plays = req.body && req.body.plays_form ? (f.bool('plays') ? 1 : 0) : m.plays;
   let dob = null; try { dob = require('../lib/birthdays').parse(req.body.date_of_birth); } catch (e) { f.fail('date_of_birth', e.message); }
   if (f.ok && email !== m.email && users.emailTaken(db, email)) f.fail('email', 'That email is already used');
   if (f.ok && m.role === 'admin' && (role !== 'admin' || status !== 'active') && admins(db) <= 1) f.fail('role', 'There must always be at least one active admin.');
   if (!f.ok) { res.status(422); return memberPage(req, res, { errors: f.errors, values: { ...m, ...f.values, date_of_birth: req.body.date_of_birth || '' } }); }
-  db.prepare('UPDATE users SET name=?,email=?,nickname=?,home_course=?,role=?,status=?,achievements=?,lowest_index=?,subs_paid=?,date_of_birth=? WHERE id=?').run(name, email, nick || null, home || null, role, status, ach || null, lowest, subs, dob, id);
+  db.prepare('UPDATE users SET name=?,email=?,nickname=?,home_course=?,role=?,status=?,achievements=?,lowest_index=?,subs_paid=?,date_of_birth=?,plays=? WHERE id=?').run(name, email, nick || null, home || null, role, status, ach || null, lowest, subs, dob, plays, id);
   { const sid = Subs.currentSeasonId(db); const cur = sid && Subs.get(db, sid, id);
     if (sid && (!cur || !!cur.paid !== !!subs)) Subs.set(db, sid, id, { ...(cur || {}), paid: subs, paid_on: subs ? ((cur && cur.paid_on) || Q.today()) : (cur && cur.paid_on) }, { actorId: req.user.id, audit: (a, d) => Q.audit(db, req.user.id, a, d), source: 'member form' }); }
   if (status === 'disabled') db.prepare("DELETE FROM sessions WHERE data LIKE ?").run(`%"userId":${id}%`);
@@ -349,9 +355,10 @@ function eventFormData(db, values = {}, errors = {}, ev = null) {
   const cs = Q.currentSeason(db);
   return {
     title: ev ? 'Edit event' : 'New event', adminTab: 'events', ev, errors,
-    values: { season_id: cs && cs.id, format: 'stableford', scoring_basis: 'stableford', tee_time: '09:00', allowance_pct: 95, points_multiplier: 1, counts_handicap: 1, counts_oom: 1, counts_birdie: 1, counts_fedex: 1, cost: '', ...values },
+    values: { season_id: cs && cs.id, format: 'stableford', scoring_basis: 'stableford', tee_time: '09:00', allowance_pct: Number(require('../db').getSettings(db).default_allowance) || 95, points_multiplier: 1, counts_handicap: 1, counts_oom: 1, counts_birdie: 1, counts_fedex: 1, cost: '', ...values },
     seasons: Q.seasons(db), courses: Q.listCourses(db), formats: FORMATS, bases: BASES,
     categories: db.prepare('SELECT * FROM honour_categories ORDER BY sort, name').all(),
+    fedexScheme: require('../lib/fedex').scheme(),
   };
 }
 router.get('/events/new', wrap((req, res) => render(res, 'event-form', eventFormData(req.app.locals.db))));
@@ -503,6 +510,10 @@ function parseEventForm(req) {
     honour_category_id: f.int('honour_category_id', { optional: true, min: 1, label: 'Roll of honour trophy' }),
     status: f.oneOf('status', ['scheduled', 'completed', 'cancelled'], { label: 'Status' }),
   };
+  { const sc = require('../lib/fedex').scheme(req.app.locals.site);
+    const g = String((req.body || {}).fedex_grade || '').trim();
+    v.fedex_grade = sc ? (g ? f.oneOf('fedex_grade', Object.keys(sc.grades), { label: 'FedEx grade' }) : sc.defaultGrade) : null;
+    v.fedex_default = sc ? sc.defaultGrade : null; }
   if (v.season_id && !db.prepare('SELECT 1 FROM seasons WHERE id=?').get(v.season_id)) f.fail('season_id', 'Pick a season');
   if (v.course_id && !db.prepare('SELECT 1 FROM courses WHERE id=?').get(v.course_id)) f.fail('course_id', 'Pick a course');
   // multi-day events: an end date or a number of days (blank / same day / 1 day = a one-day event, stored as NULL)
@@ -524,6 +535,7 @@ router.post('/events', wrap((req, res) => {
   const info = db.prepare(`INSERT INTO events(season_id,title,course_id,event_date,end_date,tee_time,format,scoring_basis,cost_pence,capacity,notes,status,counts_handicap,counts_oom,points_multiplier,allowance_pct,honour_category_id,counts_birdie,counts_fedex)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(v.season_id, v.title, v.course_id, v.event_date, v.end_date || null, v.tee_time, v.format, v.scoring_basis, Math.round((v.cost || 0) * 100), v.capacity, v.notes || null,
     v.status === 'completed' ? 'scheduled' : v.status, v.counts_handicap, v.counts_oom, v.points_multiplier, v.allowance_pct, v.honour_category_id, v.counts_birdie, v.counts_fedex);
+  if (v.fedex_grade) db.prepare('UPDATE events SET fedex_grade=? WHERE id=?').run(v.fedex_grade, info.lastInsertRowid);
   Q.audit(db, req.user.id, 'create_event', `event ${info.lastInsertRowid}`);
   req.flash('ok', 'Event created. Members can RSVP now.');
   res.redirect('/events/' + info.lastInsertRowid);
@@ -541,6 +553,10 @@ router.post('/events/:id(\\d+)', wrap((req, res) => {
       .run(v.season_id, v.title, v.course_id, v.event_date, v.end_date || null, v.tee_time, v.format, v.scoring_basis, Math.round((v.cost || 0) * 100), v.notes || null, v.status, v.counts_handicap, v.counts_oom, v.points_multiplier, v.allowance_pct, v.honour_category_id, v.counts_birdie, v.counts_fedex, id);
     rsvpLib.setCapacity(db, id, v.capacity); // promotes from the waitlist if capacity grew
     recomputeAll(db);
+    if (v.fedex_grade && v.fedex_grade !== ev.fedex_grade) {
+      db.prepare('UPDATE events SET fedex_grade=? WHERE id=?').run(v.fedex_grade, id);
+      if ((ev.fedex_grade || v.fedex_default) !== v.fedex_grade && db.prepare('SELECT 1 FROM results WHERE event_id=?').get(id)) require('../lib/results').afterSave(db, id); // new grade: refill FedEx points / bonuses
+    }
   })();
   Q.audit(db, req.user.id, 'update_event', `event ${id}`);
   req.flash('ok', 'Event saved.');
@@ -602,12 +618,14 @@ function schemeFromForm(f) {
   const participation = f.int('participation', { min: 0, max: 100, label: 'Participation points' });
   const bestN = f.int('best_n', { min: 1, max: 60, optional: true, label: 'Best-N' });
   const mode = f.str('oom_mode', { max: 10 }) === 'score' ? 'score' : 'points';
-  return { mode, positions, participation, bestN, countback: f.bool('countback') };
+  const tb = f.str('tiebreak', { max: 10 });
+  return { mode, positions, participation, bestN, countback: f.bool('countback'), ...(tb === 'average' ? { tiebreak: 'average' } : {}) };
 }
 router.get('/seasons', adminOnly, wrap((req, res) => {
   const db = req.app.locals.db;
   const S = req.settings;
-  const list = Q.seasons(db).map((s) => ({ ...s, sch: P.parseScheme(s.scheme, P.parseScheme(S.oom_default_scheme)), custom: !!s.scheme, events: db.prepare('SELECT COUNT(*) n FROM events WHERE season_id=?').get(s.id).n }));
+  const SE = require('../lib/season-end'); const seOn = SE.cutsConfig(req.app.locals.site).length > 0;
+  const list = Q.seasons(db).map((s) => ({ ...s, seasonEnd: seOn ? { plan: SE.planCuts(db, req.app.locals.site, s.id), applied: SE.applied(db, s.id) } : null, sch: P.parseScheme(s.scheme, P.parseScheme(S.oom_default_scheme)), custom: !!s.scheme, events: db.prepare('SELECT COUNT(*) n FROM events WHERE season_id=?').get(s.id).n }));
   const site = req.app.locals.site;
   const missingHistory = [];
   const can2025 = missingHistory.length > 0;
@@ -732,6 +750,25 @@ router.post('/seasons/:id(\\d+)/status', adminOnly, wrap((req, res) => {
   recomputeAll(db);
   Q.audit(db, req.user.id, status === 'closed' ? 'close_season' : 'reopen_season', String(id));
   req.flash('ok', status === 'closed' ? 'Season closed — the Order of Merit winner has been added to the roll of honour.' : 'Season reopened.');
+  res.redirect('/admin/seasons');
+}));
+router.post('/seasons/:id(\\d+)/season-end', adminOnly, wrap((req, res) => {
+  const db = req.app.locals.db;
+  const id = Number(req.params.id);
+  const SE = require('../lib/season-end');
+  const s = db.prepare('SELECT * FROM seasons WHERE id=?').get(id);
+  if (!s || !SE.cutsConfig(req.app.locals.site).length) return res.status(404).render('error', { title: 'Not found', code: 404, message: 'No end-of-season cuts are set up.' });
+  if (req.body.undo) {
+    const n = SE.undoCuts(db, id);
+    Q.audit(db, req.user.id, 'undo_season_end_cuts', `season ${id}: ${n}`);
+    req.flash('ok', `End-of-season cuts for ${s.name} removed (${n}).`);
+  } else if (s.status !== 'closed') {
+    req.flash('err', 'Close the season first, so its winners are on the roll of honour.');
+  } else {
+    const r = SE.applyCuts(db, req.app.locals.site, id, { actorId: req.user.id, today: Q.today() });
+    Q.audit(db, req.user.id, 'season_end_cuts', `season ${id}: ${r.rows.length}`);
+    req.flash('ok', r.already ? 'End-of-season cuts were already applied for this season.' : `End-of-season cuts applied: ${r.rows.map((x) => `${x.name} −${x.cut}`).join(', ') || 'no winners found'}.`);
+  }
   res.redirect('/admin/seasons');
 }));
 router.post('/recalculate', adminOnly, wrap((req, res) => {
@@ -901,7 +938,7 @@ router.post('/records/:id(\\d+)/delete', wrap((req, res) => {
 // ---- Settings -----------------------------------------------------------------------
 router.get('/settings', adminOnly, wrap((req, res) => {
   const sch = P.parseScheme(req.settings.oom_default_scheme);
-  render(res, 'settings', { FEATURES: require('../lib/features').FEATURES, title: 'Society settings', adminTab: 'settings', errors: {}, values: { ...req.settings, positions: sch.positions.join(', '), participation: sch.participation, best_n: sch.bestN || '', oom_mode: sch.mode, countback: sch.countback ? '1' : '0', ...socValues(req.settings) } });
+  render(res, 'settings', { FEATURES: require('../lib/features').FEATURES, title: 'Society settings', adminTab: 'settings', errors: {}, values: { ...req.settings, positions: sch.positions.join(', '), participation: sch.participation, best_n: sch.bestN || '', oom_mode: sch.mode, countback: sch.countback ? '1' : '0', tiebreak: sch.tiebreak || '', ...socValues(req.settings) } });
 }));
 function socValues(S) {
   const c = require('../lib/society').parseSocietyHcp(S.society_hcp);
@@ -942,7 +979,7 @@ router.post('/settings', adminOnly, wrap((req, res) => {
   if (splashOn && splashStart && splashEnd && splashEnd < splashStart) f.fail('splash_end', 'End date must be on or after the start date');
   const old = require('../lib/society').parseSocietyHcp(req.settings.society_hcp);
   const n = (k, d, o) => { const raw = String((req.body || {})[k] ?? '').trim(); if (raw === '') return d; const x = f.num(k, { ...o, label: k }); return x == null ? d : x; };
-  const soc = {
+  const soc = { ...old, // keeps options the form doesn't show (fortyPlusCutHigh, gradeWinCut …)
     bufferLow: n('buffer_low', old.bufferLow, { min: 0, max: 60 }), bufferHigh: n('buffer_high', old.bufferHigh, { min: 0, max: 60 }),
     underAdd: n('under_add', old.underAdd, { min: 0, max: 5 }), fortyPlus: n('forty_plus', old.fortyPlus, { min: 0, max: 80 }), fortyPlusCut: n('forty_plus_cut', old.fortyPlusCut, { min: 0, max: 5 }),
     monthlyWinCut: n('monthly_win_cut', old.monthlyWinCut, { min: 0, max: 5 }), monthlyMinField: n('monthly_min_field', old.monthlyMinField, { min: 0, max: 100 }),

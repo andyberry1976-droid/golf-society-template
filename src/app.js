@@ -45,6 +45,8 @@ function createApp({ db, config }) {
     res.sendFile(file);
   });
   const themeCss = require('./site').themeCss(site);
+  const siteCopy = require('./site').copyFor(site);
+  app.locals.copy = siteCopy;
   const logoUrl = site.branding && site.branding.logo ? '/site/' + path.basename(site.branding.logo) : null;
   const logoWordmark = !!(site.branding && site.branding.logo_wordmark && logoUrl);
   // site.config auth.admin_only: only admins can sign in (no member/captain logins, no join); data is untouched
@@ -94,7 +96,7 @@ function createApp({ db, config }) {
     const splashShow = !!splashCfg;
     Object.assign(res.locals, helpers, {
       reqPath: req.path,
-      S, user, F, flash, adminLoginOnly, splashCfg, splashShow, h: helpers, themeCss, logoUrl, logoWordmark, themeColor, handicapModules: require('./rules').list().handicap,
+      S, user, F, flash, copy: siteCopy, adminLoginOnly, splashCfg, splashShow, h: helpers, themeCss, logoUrl, logoWordmark, themeColor, handicapModules: require('./rules').list().handicap,
       hcpFixed: !!(require('./rules').HANDICAP[S.handicap_mode] && require('./rules').HANDICAP[S.handicap_mode].manual),
       hcpLocked: !!(site.rules && site.rules.handicap && site.rules.handicap.locked),
       cur: S.currency || '£',

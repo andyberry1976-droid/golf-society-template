@@ -1,5 +1,5 @@
 <%- include('partials/head') %>
-<%- include('partials/pagehero', {eyebrow: 'Hall of fame (and shame)', heading: 'Society records', lead: 'The numbers everyone quotes at the bar — worked out automatically from the results database.', doodle: 's-star'}) %>
+<%- include('partials/pagehero', {key: 'records', eyebrow: 'Hall of fame (and shame)', heading: 'Society records', lead: 'The numbers everyone quotes at the bar — worked out automatically from the results database.', doodle: 's-star'}) %>
 <section class="sec yl-sec" style="margin-top:-40px;padding-top:70px"><div class="wrap">
   <%- include('partials/season-pick-all', {action: '/records', withAll: true}) %>
   <% if (records.length) { %><div class="rec"><% records.forEach(function(r){ %><%- include('partials/reccard', {r: r}) %><% }) %></div>

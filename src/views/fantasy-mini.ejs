@@ -1,5 +1,5 @@
 <%- include('partials/head') %>
-<%- include('partials/pagehero', {eyebrow: 'Fantasy League ' + season + ' · Mini-league', heading: league.name, lead: 'Same points as the main league table (captain doubled). Bragging rights only.', doodle: 's-flag'}) %>
+<%- include('partials/pagehero', {key: 'fantasy-mini', eyebrow: 'Fantasy League ' + season + ' · Mini-league', heading: league.name, lead: 'Same points as the main league table (captain doubled). Bragging rights only.', doodle: 's-flag'}) %>
 <div class="page-body"><div class="wrap lift stack">
   <section class="card" aria-labelledby="fl-mini-h" id="fl-mini-page"><h2 id="fl-mini-h"><%= league.name %> (<%= league.count %> team<%= league.count === 1 ? '' : 's' %>)</h2>
     <%- include('partials/fantasy-mini-table', { league: league, scored: scored, mine: mine }) %>

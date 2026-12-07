@@ -3,7 +3,7 @@
 <% if (Object.keys(er).length) { %>
 <div class="flashes"><div class="wrap"><div class="flash err" role="alert" id="fl-not-saved"><strong>Not saved:</strong> <%= Object.values(er).join(' · ') %>.</div></div></div>
 <% } %>
-<%- include('partials/pagehero', {eyebrow: 'Fantasy League ' + season, heading: team ? 'Change my team' : 'Pick my team', lead: 'Name your team, pick ' + R.squad + ' golfers within £' + R.budget + 'm and choose a captain (scores double).', doodle: 's-flag'}) %>
+<%- include('partials/pagehero', {key: 'fantasy-my-team', eyebrow: 'Fantasy League ' + season, heading: team ? 'Change my team' : 'Pick my team', lead: 'Name your team, pick ' + R.squad + ' golfers within £' + R.budget + 'm and choose a captain (scores double).', doodle: 's-flag'}) %>
 <div class="page-body"><div class="wrap lift stack" style="max-width:760px">
   <form class="form card" id="fb" method="post" action="/fantasy-league/my-team" novalidate><%- include('partials/csrf') %>
     <p class="hint">Signed in as <strong><%= user.name %></strong>. <%= team ? 'This team is in the league: your changes go live as soon as you save.' : 'Your team is linked to your member profile and goes straight into the league. One team per member.' %></p>

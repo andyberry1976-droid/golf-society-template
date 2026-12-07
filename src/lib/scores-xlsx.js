@@ -175,7 +175,7 @@ function plan(db, { rows, present }, { allowedEventIds = null } = {}) {
       gross: num(raw.gross, { int: true, min: 18, max: 200, label: 'Gross' }, errors),
       stableford: num(raw.stableford, { int: true, min: 0, max: 80, label: 'Stableford' }, errors),
       birdie: present.includes('birdie') ? num(raw.birdie, { int: true, min: 0, max: 18, label: 'Birdies' }, errors) : undefined,
-      fedex: present.includes('fedex') ? num(raw.fedex, { min: 0, max: 100, label: 'FedEx points' }, errors) : undefined,
+      fedex: present.includes('fedex') ? num(raw.fedex, { min: 0, max: Math.max(100, (require('./fedex').scheme() || { max: 0 }).max), label: 'FedEx points' }, errors) : undefined,
       note: raw.note === '' || raw.note == null ? undefined : String(raw.note).trim().slice(0, 120),
     };
     const row = { rowNo, eventId: ev && ev.id, event: ev ? ev.title : String(raw.event || ''), date: ev && ev.event_date, player: u ? u.name : pname, userId: u && u.id, values: v, errors, diffs: [] };
@@ -204,7 +204,7 @@ function plan(db, { rows, present }, { allowedEventIds = null } = {}) {
 
 function applyPlan(db, p, { actorId = null, audit = () => {} } = {}) {
   if (p.counts.error) throw Object.assign(new Error('Fix the errors first'), { code: 'INVALID' });
-  const out = { added: 0, results: 0, comps: 0, events: new Set() };
+  const out = { added: 0, results: 0, comps: 0, events: new Set() }; const fedexGiven = new Set();
   db.transaction(() => {
     const fIns = db.prepare('INSERT OR IGNORE INTO event_players(event_id,user_id,added_by) VALUES (?,?,?)');
     for (const r of p.rows) {
@@ -226,6 +226,7 @@ function applyPlan(db, p, { actorId = null, audit = () => {} } = {}) {
       } else if (ch.has('note') && !cur) { /* a note with no score has nowhere to go */ }
       for (const comp of ['birdie', 'fedex']) {
         if (!ch.has(comp)) continue;
+        if (comp === 'fedex') fedexGiven.add(ev);
         db.prepare('INSERT INTO comp_scores(comp,event_id,user_id,value) VALUES (?,?,?,?) ON CONFLICT(comp,event_id,user_id) DO UPDATE SET value=excluded.value').run(comp, ev, u, v[comp]);
         out.comps++;
       }
@@ -234,6 +235,8 @@ function applyPlan(db, p, { actorId = null, audit = () => {} } = {}) {
     }
     for (const ev of out.events) if (db.prepare('SELECT 1 FROM results WHERE event_id=?').get(ev)) db.prepare("UPDATE events SET status='completed' WHERE id=? AND status='scheduled'").run(ev);
     recomputeAll(db);
+    // site extras (graded FedEx auto-fill, position bonus): as for results typed in, unless FedEx points came in the file
+    for (const ev of out.events) if (!fedexGiven.has(ev) && db.prepare('SELECT 1 FROM results WHERE event_id=?').get(ev)) require('./results').afterSave(db, ev);
   })();
   return { ...out, events: [...out.events] };
 }

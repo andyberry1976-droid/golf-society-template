@@ -13,16 +13,24 @@ function parseScheme(raw, fallback = DEFAULT_SCHEME) {
     positions: (s.positions || DEFAULT_SCHEME.positions).map((n) => Math.max(0, parseInt(n, 10) || 0)),
     participation: Math.max(0, parseInt(s.participation, 10) || 0),
     bestN: s.bestN ? Math.max(1, parseInt(s.bestN, 10)) : null,
+    ...(s.tiebreak === 'average' ? { tiebreak: 'average' } : {}), // ties on total: higher average over all rounds first
   };
 }
 
 /** Human description of a scheme (used on the standings page). */
 function describe(s) {
+  if (s.tiebreak === 'average') return describeBase(s).replace(/\.$/, '') + '. Ties on total: higher average over all rounds first.';
+  return describeBase(s);
+}
+function describeBase(s) {
   if (s.mode === 'score') return `Stableford scores${s.bestN ? `: best ${s.bestN} count` : ', all count'}${s.countback ? `. Ties: ${s.bestN ? `${s.bestN + 1}th score, then the next, ` : ''}then most appearances` : ''}.`;
   return `Position points: 1st ${s.positions[0] || 0}, 2nd ${s.positions[1] || 0}, 3rd ${s.positions[2] || 0}… plus ${s.participation} for playing${s.bestN ? `. Best ${s.bestN} scores count` : '. All rounds count'}.`;
 }
 
 /** Order two OoM rows by total, then (countback) the dropped scores in order, then appearances. */
+/** Ties on total decided by the higher average over all rounds played, then `then` (countback or wins). */
+const compareAverage = (then) => (a, b) => (b.total !== a.total ? b.total - a.total : ((b.average || 0) - (a.average || 0)) || then(a, b));
+
 function compareCountback(a, b) {
   if (b.total !== a.total) return b.total - a.total;
   const ra = a.rest || []; const rb = b.rest || [];
@@ -59,4 +67,4 @@ function bestN(pointsList, n) {
   return { total: used.reduce((s, p) => s + p, 0), counted: used.length, dropped: sorted.length - used.length, rest: n ? sorted.slice(n) : [] };
 }
 
-module.exports = { DEFAULT_SCHEME, parseScheme, describe, compareCountback, pointsFor, rankValues, bestN };
+module.exports = { compareAverage, DEFAULT_SCHEME, parseScheme, describe, compareCountback, pointsFor, rankValues, bestN };

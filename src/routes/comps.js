@@ -37,6 +37,7 @@ router.get('/competitions', wrap((req, res) => {
   const lead = (comp) => (season ? comps.compTable(db, comp, season.id).rows[0] : null);
   const mp = (season && db.prepare('SELECT id FROM mp_comps WHERE season_id=? ORDER BY id DESC LIMIT 1').get(season.id)) || db.prepare(MP_ORDER + ' LIMIT 1').get();
   res.render('competitions', {
+    oomCard: (() => { const P = require('../lib/points'); const s = P.parseScheme(req.settings.oom_default_scheme); if (s.mode !== 'score') return 'Points for every finishing position.'; const n = s.bestN; return n ? `Best ${n} stableford scores count.${s.tiebreak === 'average' ? ' Ties: best average.' : s.countback ? ` ${require('../lib/view-helpers').ordinal ? require('../lib/view-helpers').ordinal(n + 1) : (n + 1) + 'th'} breaks ties.` : ''}` : 'Every stableford score counts.'; })(),
     title: 'Competitions', active: 'comps', season, birdie: lead('birdie'), fedex: lead('fedex'),
     tours: season ? db.prepare('SELECT * FROM tournaments WHERE season_id=? ORDER BY id').all(season.id).map((t) => ({ ...t, board: tournamentBoard(db, t.id) })) : [],
     mp: mp ? comps.bracket(db, mp.id) : null,
@@ -49,7 +50,8 @@ function compPage(comp, view, title) {
     const season = q.pickSeason(db, req.query.season);
     const t = season ? comps.compTable(db, comp, season.id) : { events: [], rows: [], holder: null };
     const prizeBox = season ? CompPrizes.forComp(req.settings, season.year, comp) : null;
-    res.render(view, { title, active: 'comps', seasons: q.seasons(db), season, t, prizeBox });
+    const F = require('../lib/fedex'); const sc = F.scheme(req.app.locals.site);
+    res.render(view, { title, active: 'comps', seasons: q.seasons(db), season, t, prizeBox, fedexScheme: comp === 'fedex' ? sc : null, fedexText: res.locals.copy.text('fedex_lead', F.describe(sc)) });
   });
 }
 router.get('/birdie-league', compPage('birdie', 'birdie', 'Birdie League'));
@@ -79,7 +81,7 @@ router.get('/majors', wrap((req, res) => {
 
 router.get('/hall-of-fame', wrap((req, res) => {
   const db = req.app.locals.db;
-  res.render('hall-of-fame', { title: 'Hall of fame', active: 'fame', h: comps.hallOfFame(db), keys: Soc.TITLE_KEYS });
+  res.render('hall-of-fame', { title: 'Hall of fame', active: 'fame', h: comps.hallOfFame(db, req.app.locals.site), keys: Soc.TITLE_KEYS });
 }));
 
 router.get('/handicaps', wrap((req, res) => {
@@ -95,7 +97,7 @@ router.get('/handicaps', wrap((req, res) => {
   }
   const jan = db.prepare('SELECT index_after FROM handicap_history WHERE user_id=? AND effective_on<=? ORDER BY seq DESC LIMIT 1');
   const hist = db.prepare('SELECT MIN(index_after) v FROM handicap_history WHERE user_id=?');
-  const rows = db.prepare("SELECT id,name,nickname,handicap_index,lowest_index,achievements,subs_paid FROM users WHERE status='active' AND handicap_index IS NOT NULL").all()
+  const rows = db.prepare("SELECT id,name,nickname,handicap_index,lowest_index,achievements,subs_paid FROM users WHERE status='active' AND plays=1 AND handicap_index IS NOT NULL").all()
     .map((u) => {
       const a = Soc.parseAchievements(u.achievements);
       const h = hist.get(u.id).v;

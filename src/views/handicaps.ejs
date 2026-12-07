@@ -1,5 +1,5 @@
 <%- include('partials/head') %>
-<%- include('partials/pagehero', {eyebrow: 'The big list', heading: 'Handicap Records', lead: 'Everyone ranked by current handicap, with their silverware, category and best-ever mark.', doodle: 's-up'}) %>
+<%- include('partials/pagehero', {key: 'handicaps', eyebrow: 'The big list', heading: 'Handicap Records', lead: 'Everyone ranked by current handicap, with their silverware, category and best-ever mark.', doodle: 's-up'}) %>
 <section class="sec dark" style="margin-top:-40px;padding-top:60px"><div class="wrap stack">
   <%- include('partials/season-pick-all', {action: '/handicaps', withAll: false, allSeasons: false, light: true}) %>
   <% if (past) { %>
@@ -16,7 +16,7 @@
     </tbody></table></div>
   <% } else { %>
   <div class="panel">
-    <table class="hr"><thead><tr><th>Rank</th><th>Player</th><th>Achievements</th><th>1 Jan</th><th>Actual</th><th>Playing</th><th>Cat</th><th>Lowest ever</th><% if (isAdmin) { %><th>Subs (£20)</th><% } %></tr></thead><tbody>
+    <table class="hr"><thead><tr><th>Rank</th><th>Player</th><th>Achievements</th><th>1 Jan</th><th>Actual</th><th>Playing</th><th>Cat</th><th>Lowest ever</th><% if (isAdmin) { %><th><%= copy.text('subs_label', 'Subs') %></th><% } %></tr></thead><tbody>
     <% rows.forEach(function(r){ %><tr>
       <td class="hr-rk"><span class="rank<%= r.rank<=3 ? ' r'+r.rank : '' %>"><%= r.rank %></span></td>
       <td class="hr-pl"><%- include('partials/player', {id: r.id, name: r.name, nick: r.nickname, size: 'sm'}) %></td>

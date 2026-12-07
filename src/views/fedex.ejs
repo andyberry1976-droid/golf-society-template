@@ -1,5 +1,5 @@
 <%- include('partials/head') %>
-<%- include('partials/pagehero', {eyebrow: 'Season-long', heading: 'FedEx Cup', lead: 'The top 10 at every event score points: 1st 10, 2nd 9, 3rd 8 … 10th 1. Ties share the place.', doodle: 's-trophy'}) %>
+<%- include('partials/pagehero', {key: 'fedex', eyebrow: 'Season-long', heading: 'FedEx Cup', lead: fedexText, doodle: 's-trophy'}) %>
 <section class="sec dark" style="margin-top:-40px;padding-top:60px"><div class="wrap stack">
   <%- include('partials/season-pick', {action: '/fedex'}) %>
   <%- include('partials/comp-prize-box', { box: typeof prizeBox === 'undefined' ? null : prizeBox }) %>
@@ -7,6 +7,9 @@
     <%- include('partials/comp-table', {rows: t.rows, unit: 'Points'}) %></div>
   <div class="panel"><h3>Event by event</h3><p class="sub">Blank = didn’t play or nothing entered</p>
     <%- include('partials/score-grid', {events: t.events, rows: t.rows, caption: 'FedEx points by event'}) %></div>
+  <% if (fedexScheme) { %><div class="panel"><h3>Points by event grade</h3><p class="sub"><%= copy.text('fedex_grades_note', 'Each event has a grade; finishing positions score from that grade’s table.') %></p>
+    <div class="xs"><table class="rt"><thead><tr><th>Grade</th><% for (var i = 0; i < Math.max.apply(null, Object.values(fedexScheme.grades).map(function(g){return g.points.length})); i++) { %><th class="r"><%= ordinal(i + 1) %></th><% } %></tr></thead><tbody>
+    <% Object.values(fedexScheme.grades).forEach(function(g){ %><tr><td class="first"><b><%= g.label %></b></td><% g.points.forEach(function(p){ %><td class="r"><%= p %></td><% }) %></tr><% }) %></tbody></table></div></div><% } %>
   <% if (isStaff) { %><p><a class="btn btn-yl btn-sm" href="/admin/comps">Enter birdies &amp; FedEx points</a></p><% } %>
 </div></section>
 <%- include('partials/foot') %>

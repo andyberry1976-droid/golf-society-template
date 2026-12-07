@@ -1,5 +1,5 @@
 <%- include('partials/head') %>
-<%- include('partials/pagehero', {eyebrow: 'Members', heading: 'Log in', lead: adminLoginOnly ? 'Members: use the username and password the admin gave you.' : 'Welcome back.', doodle: 's-flag'}) %>
+<%- include('partials/pagehero', {key: 'login', eyebrow: 'Members', heading: 'Log in', lead: adminLoginOnly ? 'Members: use the username and password the admin gave you.' : 'Welcome back.', doodle: 's-flag'}) %>
 <div class="page-body"><div class="wrap lift" style="max-width:560px">
   <form class="card form pad-lg" method="post" action="/login" novalidate>
     <%- include('partials/csrf') %><input type="hidden" name="next" value="<%= next %>">

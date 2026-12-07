@@ -1,5 +1,5 @@
 <%- include('partials/head') %>
-<%- include('partials/pagehero', {eyebrow: 'The calendar', heading: 'Events calendar', lead: 'Scroll month by month to see dates, courses and tee times. Tap an event for the full details.', doodle: 's-flag'}) %>
+<%- include('partials/pagehero', {key: 'calendar', eyebrow: 'The calendar', heading: 'Events calendar', lead: 'Scroll month by month to see dates, courses and tee times. Tap an event for the full details.', doodle: 's-flag'}) %>
 <div class="page-body"><div class="wrap lift">
   <p class="actions staff-bar" style="margin-bottom:18px;gap:8px"><a class="btn btn-wh btn-sm" href="/events">Events list</a><% if (isStaff) { %><a class="btn btn-pk btn-sm" href="/admin/events/new">+ New event</a><a class="btn btn-wh btn-sm" href="/admin/events">Manage events</a><% } %></p>
 

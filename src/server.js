@@ -29,7 +29,8 @@ function ensureAdmin(db, config) {
       throw new Error('ADMIN_PASSWORD must be set (min 10 chars, and not the demo password) to create the first admin in production.');
     }
     const pw = config.adminPassword || require('crypto').randomBytes(9).toString('base64url'); // dev: one-time random, never a shared demo password
-    users.createUser(db, { name: config.adminName, email: config.adminEmail, passwordHash: users.hashPassword(pw), role: 'admin', index: null });
+    const aid = users.createUser(db, { name: config.adminName, email: config.adminEmail, passwordHash: users.hashPassword(pw), role: 'admin', index: null });
+    db.prepare('UPDATE users SET plays=0 WHERE id=?').run(aid); // a site admin account, not a player (Admin → Members can change it)
     if (process.env.SOCIETY_NAME) setSetting(db, 'society_name', config.societyName);
     console.log(`Created first admin ${config.adminEmail}${config.adminPassword ? '' : ` with one-time dev password ${pw} (set ADMIN_PASSWORD to choose your own)`}`);
   }

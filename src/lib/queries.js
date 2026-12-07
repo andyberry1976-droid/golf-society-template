@@ -81,7 +81,7 @@ function latestResultEvent(db) {
 }
 
 function activeMembers(db) {
-  return db.prepare("SELECT id, name, nickname, handicap_index, role FROM users WHERE status='active' ORDER BY name").all();
+  return db.prepare("SELECT id, name, nickname, handicap_index, role FROM users WHERE status='active' AND plays=1 ORDER BY name").all();
 }
 
 function listCourses(db) {

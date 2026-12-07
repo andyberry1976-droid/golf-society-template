@@ -2,7 +2,7 @@
 <% if (isAdmin && fa && fa.form && fa.errors && Object.keys(fa.errors).length) { %>
 <div class="flashes"><div class="wrap"><div class="flash err" role="alert" id="fl-not-saved"><strong><%= fa.form === 'team' ? 'Team not saved' : 'Player not added' %>:</strong> <%= Object.values(fa.errors).join(' · ') %>. <a href="#fl-admin">Fix it in the admin form below</a>.</div></div></div>
 <% } %>
-<%- include('partials/pagehero', {eyebrow: 'Coming in 2027', heading: 'Fantasy League', lead: 'You’ve spent years slagging off everyone’s golf. Now put your money where your mouth is.', doodle: 's-flag'}) %>
+<%- include('partials/pagehero', {key: 'fantasy', eyebrow: 'Coming in 2027', heading: 'Fantasy League', lead: 'You’ve spent years slagging off everyone’s golf. Now put your money where your mouth is.', doodle: 's-flag'}) %>
 <div class="page-body"><div class="wrap lift stack">
   <% if (typeof myTeam !== 'undefined' && myTeam) { const mt = myTeam.team; %>
   <section class="card" aria-labelledby="fl-my-team" id="fl-my-team-card"><h2 id="fl-my-team">My team</h2>

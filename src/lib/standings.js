@@ -21,9 +21,12 @@ function orderOfMerit(db, seasonId, { excludeEventId = null } = {}) {
   }
   const out = [...by.values()].map((o) => {
     const b = P.bestN(o.pts, scheme.bestN);
-    return { user_id: o.user_id, name: o.name, nickname: o.nickname, played: scheme.mode === 'score' ? o.pts.filter((x) => x > 0).length : o.pts.length, wins: o.wins, podiums: o.podiums, total: b.total, counted: b.counted, dropped: b.dropped, rest: b.rest };
+    const rounds = scheme.mode === 'score' ? o.pts.filter((x) => x > 0) : o.pts;
+    const average = rounds.length ? Math.round((rounds.reduce((s, x) => s + x, 0) / rounds.length) * 100) / 100 : 0;
+    return { average, user_id: o.user_id, name: o.name, nickname: o.nickname, played: scheme.mode === 'score' ? o.pts.filter((x) => x > 0).length : o.pts.length, wins: o.wins, podiums: o.podiums, total: b.total, counted: b.counted, dropped: b.dropped, rest: b.rest };
   });
-  const cmp = scheme.countback ? P.compareCountback : (a, b) => b.total - a.total || b.wins - a.wins || b.podiums - a.podiums;
+  let cmp = scheme.countback ? P.compareCountback : (a, b) => b.total - a.total || b.wins - a.wins || b.podiums - a.podiums;
+  if (scheme.tiebreak === 'average') cmp = P.compareAverage(cmp);
   out.sort((a, b) => cmp(a, b) || a.name.localeCompare(b.name));
   let rank = 0;
   out.forEach((o, i) => {
@@ -48,7 +51,7 @@ function orderOfMeritWithMovement(db, seasonId) {
 
 /** Handicap leaderboard with movement since the latest completed event. */
 function handicapLeaderboard(db) {
-  const users = db.prepare("SELECT id AS user_id, name, nickname, handicap_index FROM users WHERE status='active' AND handicap_index IS NOT NULL").all();
+  const users = db.prepare("SELECT id AS user_id, name, nickname, handicap_index FROM users WHERE status='active' AND plays=1 AND handicap_index IS NOT NULL").all();
   const last = db.prepare(`SELECT e.id, e.title FROM events e WHERE e.status='completed' AND e.counts_handicap=1
      AND EXISTS (SELECT 1 FROM results r WHERE r.event_id=e.id) ORDER BY e.event_date DESC, e.id DESC LIMIT 1`).get();
   const prev = new Map();

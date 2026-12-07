@@ -1,5 +1,5 @@
 <%- include('partials/head') %>
-<%- include('partials/pagehero', {eyebrow: 'Two-day specials', heading: 'Majors & the Euro', lead: 'Multi-round stableford events. Totals over all rounds; the winner takes the trophy (and a handicap cut).', doodle: 's-trophy'}) %>
+<%- include('partials/pagehero', {key: 'majors', eyebrow: 'Two-day specials', heading: 'Majors & the Euro', lead: 'Multi-round stableford events. Totals over all rounds; the winner takes the trophy (and a handicap cut).', doodle: 's-trophy'}) %>
 <section class="sec dark" style="margin-top:-40px;padding-top:60px"><div class="wrap stack">
 <%- include('partials/season-pick-all', {action: '/majors', withAll: true, light: true}) %>
 <% if (!tours.length) { %><p class="empty">No majors yet.</p><% } %>

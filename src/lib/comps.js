@@ -46,8 +46,7 @@ function setCompScores(db, comp, eventId, values) {
 
 /** FedEx points derived from an event's finishing positions (top 10 score 10..1). */
 function fedexFromPositions(db, eventId) {
-  return db.prepare('SELECT user_id, position FROM results WHERE event_id=? AND position IS NOT NULL').all(eventId)
-    .map((r) => [r.user_id, Soc.fedexPoints(r.position)]).filter((x) => x[1] > 0);
+  return require('./fedex').fromPositions(db, eventId);
 }
 
 // ---- Matchplay -------------------------------------------------------------------
@@ -94,18 +93,41 @@ function saveMatch(db, compId, round, slot, { p1, p2, winner, result }) {
 }
 
 // ---- Hall of fame ----------------------------------------------------------------
-function hallOfFame(db) {
-  const members = db.prepare("SELECT id, name, nickname, achievements FROM users WHERE status='active'").all()
-    .map((u) => { const a = Soc.parseAchievements(u.achievements); return { ...u, a, titles: Soc.titleCount(a), badges: Soc.badges(a) }; });
+/**
+ * Extra hall-of-fame badges counted from the roll of honour (off by default). Site config:
+ *   "hall_of_fame": { "extra_badges": [{ "category": "Remembrance Cup", "key": "remembrance", "label": "Remembrance Cup", "plural": "Remembrance Cups", "icon": "🎖️" }] }
+ * Team honours with no named player (e.g. a Ryder Cup team result) can't be credited to anyone.
+ */
+function extraBadgeDefs(site) {
+  if (site === undefined) { try { site = require('../site').load(); } catch { site = null; } }
+  const x = site && site.hall_of_fame && site.hall_of_fame.extra_badges;
+  return Array.isArray(x) ? x.filter((b) => b && b.category && b.key).map((b) => ({ category: b.category, key: String(b.key), label: b.label || b.category, plural: b.plural || b.label || b.category, icon: b.icon || '🏅' })) : [];
+}
+function extraBadges(db, site) {
+  const defs = extraBadgeDefs(site);
+  const by = new Map(); // user_id -> { key: n }
+  for (const d of defs) {
+    for (const h of db.prepare('SELECT h.user_id, h.partner_id FROM honours h JOIN honour_categories c ON c.id=h.category_id WHERE c.name=?').all(d.category)) {
+      for (const u of [h.user_id, h.partner_id]) if (u) { if (!by.has(u)) by.set(u, {}); by.get(u)[d.key] = (by.get(u)[d.key] || 0) + 1; }
+    }
+  }
+  const forUser = (uid) => defs.filter((d) => by.has(uid) && by.get(uid)[d.key]).map((d) => { const n = by.get(uid)[d.key]; return { key: d.key, label: n > 1 ? `${d.label} ×${n}` : `${d.label} winner`, icon: d.icon, n }; });
+  return { defs, counts: (uid) => by.get(uid) || {}, forUser };
+}
+
+function hallOfFame(db, site) {
+  const X = extraBadges(db, site);
+  const members = db.prepare("SELECT id, name, nickname, achievements FROM users WHERE status='active' AND plays=1").all()
+    .map((u) => { const a = { ...Soc.parseAchievements(u.achievements), ...X.counts(u.id) }; const extra = X.defs.reduce((s, d) => s + (a[d.key] || 0), 0); return { ...u, a, titles: Soc.titleCount(a) + extra, badges: Soc.badges(a).concat(X.forUser(u.id)) }; });
   const withAny = members.filter((m) => m.titles || m.a.hioc).sort((x, y) => y.titles - x.titles || y.a.major - x.a.major || x.name.localeCompare(y.name));
   const hioc = members.filter((m) => m.a.hioc).sort((x, y) => y.a.hioc - x.a.hioc || x.name.localeCompare(y.name));
   const leaders = {};
-  for (const k of ['major', 'oom', 'euro', 'matchplay', 'fedex']) {
+  for (const k of ['major', 'oom', 'euro', 'matchplay', 'fedex', ...X.defs.map((d) => d.key)]) {
     const top = Math.max(0, ...members.map((m) => m.a[k]));
     leaders[k] = top ? { n: top, who: members.filter((m) => m.a[k] === top).map((m) => m.name) } : null;
   }
   const totals = { titles: members.reduce((s, m) => s + m.titles, 0), hioc: members.reduce((s, m) => s + m.a.hioc, 0) };
-  return { rows: withAny, hioc, leaders, totals };
+  return { rows: withAny, hioc, leaders, totals, extra: X.defs };
 }
 
-module.exports = { seasonEvents, holder, compTable, setCompScores, fedexFromPositions, bracket, saveMatch, hallOfFame };
+module.exports = { extraBadges, seasonEvents, holder, compTable, setCompScores, fedexFromPositions, bracket, saveMatch, hallOfFame };

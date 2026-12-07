@@ -128,7 +128,7 @@ function awardSuggestions(db, seasonId) {
   const season = db.prepare('SELECT * FROM seasons WHERE id=?').get(seasonId);
   if (season) {
     const imp = db.prepare(`SELECT u.id, u.name, (SELECT index_after FROM handicap_history h WHERE h.user_id=u.id AND h.effective_on<? ORDER BY seq DESC LIMIT 1) AS startv, u.handicap_index AS endv
-      FROM users u WHERE u.status='active'`).all(season.start_date).filter((x) => x.startv != null && x.endv != null).sort((a, b) => (a.endv - a.startv) - (b.endv - b.startv))[0];
+      FROM users u WHERE u.status='active' AND u.plays=1`).all(season.start_date).filter((x) => x.startv != null && x.endv != null).sort((a, b) => (a.endv - a.startv) - (b.endv - b.startv))[0];
     if (imp && imp.endv < imp.startv) out.most_improved = { user_id: imp.id, text: `${imp.name} — index down ${(imp.startv - imp.endv).toFixed(1)} since the season began` };
   }
   return out;

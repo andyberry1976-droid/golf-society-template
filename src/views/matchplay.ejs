@@ -1,5 +1,5 @@
 <%- include('partials/head') %>
-<%- include('partials/pagehero', {eyebrow: 'Knockout', heading: b ? b.comp.name : 'Matchplay', lead: b && b.comp.notes ? b.comp.notes : 'Head-to-head knockout. Lose and you’re out.', doodle: 's-flag'}) %>
+<%- include('partials/pagehero', {key: 'matchplay', eyebrow: 'Knockout', heading: b ? b.comp.name : 'Matchplay', lead: b && b.comp.notes ? b.comp.notes : 'Head-to-head knockout. Lose and you’re out.', doodle: 's-flag'}) %>
 <section class="sec dark" style="margin-top:-40px;padding-top:60px"><div class="wrap stack">
   <%- include('partials/comp-prize-box', { box: typeof prizeBox === 'undefined' ? null : prizeBox }) %>
 <% if (!b) { %><p class="empty">No matchplay competition yet.</p><% } else { %>

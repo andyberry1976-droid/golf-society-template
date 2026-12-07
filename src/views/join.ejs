@@ -1,5 +1,5 @@
 <%- include('partials/head') %>
-<%- include('partials/pagehero', {eyebrow: 'New members', heading: 'Join the society', lead: S.join_blurb, doodle: 's-flam'}) %>
+<%- include('partials/pagehero', {key: 'join', eyebrow: 'New members', heading: 'Join the society', lead: S.join_blurb, doodle: 's-flam'}) %>
 <div class="page-body"><div class="wrap lift" style="max-width:720px">
   <form class="card form pad-lg" method="post" action="/join" novalidate>
     <%- include('partials/csrf') %>
