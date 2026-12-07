@@ -31,9 +31,9 @@
     </div><% } %>
     <% if (extra.badges.length) { %><ul class="bdg" aria-label="Achievements"><% extra.badges.forEach(function(b){ %><li><span aria-hidden="true"><%= b.icon %></span><%= b.label %></li><% }) %></ul><% } %>
     <% if (extra.season && F.on.profile_stats) { var st2 = extra.seasonTotals; %><p class="hint" style="margin-top:12px"><b><%= extra.season.name %>:</b>
-      Order of Merit <%= st2.oom ? ordinal(st2.oom.rank) + ' (' + st2.oom.total + ' pts)' : '—' %> ·
-      FedEx <%= st2.fedex ? ordinal(st2.fedex.rank) + ' (' + st2.fedex.total + ')' : '—' %> ·
-      Birdie League <%= st2.birdie ? ordinal(st2.birdie.rank) + ' (' + st2.birdie.total + ')' : '—' %>
+      <%= [F.on.oom !== false ? 'Order of Merit ' + (st2.oom ? ordinal(st2.oom.rank) + ' (' + st2.oom.total + ' pts)' : '—') : null,
+        F.on.fedex ? 'FedEx ' + (st2.fedex ? ordinal(st2.fedex.rank) + ' (' + st2.fedex.total + ')' : '—') : null,
+        F.on.birdie ? 'Birdie League ' + (st2.birdie ? ordinal(st2.birdie.rank) + ' (' + st2.birdie.total + ')' : '—') : null].filter(Boolean).join(' · ') %>
       <% if (extra.jan != null) { %> · Handicap at 1 Jan <%= fmtIdx(extra.jan) %><% } %></p><% } %>
   </section>
 

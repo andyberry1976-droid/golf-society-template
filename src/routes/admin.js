@@ -625,7 +625,9 @@ router.get('/seasons', adminOnly, wrap((req, res) => {
   const db = req.app.locals.db;
   const S = req.settings;
   const SE = require('../lib/season-end'); const seOn = SE.cutsConfig(req.app.locals.site).length > 0;
-  const list = Q.seasons(db).map((s) => ({ ...s, seasonEnd: seOn ? { plan: SE.planCuts(db, req.app.locals.site, s.id), applied: SE.applied(db, s.id) } : null, sch: P.parseScheme(s.scheme, P.parseScheme(S.oom_default_scheme)), custom: !!s.scheme, events: db.prepare('SELECT COUNT(*) n FROM events WHERE season_id=?').get(s.id).n }));
+  // end-of-season cuts are offered on the latest closed season only (or wherever they were applied, to undo)
+  const lastClosed = db.prepare("SELECT id FROM seasons WHERE status='closed' ORDER BY end_date DESC, id DESC LIMIT 1").get();
+  const list = Q.seasons(db).map((s) => ({ ...s, seasonEnd: seOn && ((lastClosed && lastClosed.id === s.id) || SE.applied(db, s.id)) ? { plan: SE.planCuts(db, req.app.locals.site, s.id), applied: SE.applied(db, s.id) } : null, sch: P.parseScheme(s.scheme, P.parseScheme(S.oom_default_scheme)), custom: !!s.scheme, events: db.prepare('SELECT COUNT(*) n FROM events WHERE season_id=?').get(s.id).n }));
   const site = req.app.locals.site;
   const missingHistory = [];
   const can2025 = missingHistory.length > 0;

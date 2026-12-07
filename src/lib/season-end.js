@@ -4,7 +4,7 @@
  *   rules.season_end_cuts: [{ "category": "Order of Merit", "cut": 2 }, …]
  *     An admin action on a closed season cuts each named roll-of-honour winner's handicap for that season.
  *     Stored as handicap adjustments (index now − cut) tagged with a marker, so it runs once and can be undone.
- *   rules.fedex.season_honour: true
+ *   rules.fedex.season_honour: true (or a season year, e.g. 2027 = from the season with that year on)
  *     Closing a season adds the FedEx Cup leader to the roll of honour (unless one was entered by hand).
  */
 const tag = (seasonId) => `[season-end ${seasonId}] `;
@@ -60,7 +60,9 @@ function fedexHonours(db, ins) {
   const cat = db.prepare("SELECT id FROM honour_categories WHERE name='FedEx Cup'").get();
   if (!cat) return;
   const comps = require('./comps');
+  const from = typeof site.rules.fedex.season_honour === 'number' ? site.rules.fedex.season_honour : -Infinity;
   for (const s of db.prepare("SELECT * FROM seasons WHERE status='closed'").all()) {
+    if (s.year < from) continue;
     if (db.prepare("SELECT 1 FROM honours WHERE category_id=? AND source='manual' AND (season_id=? OR year=?)").get(cat.id, s.id, s.year)) continue;
     const t = comps.compTable(db, 'fedex', s.id);
     const top = t.rows.filter((r) => r.rank === 1 && r.total > 0);
