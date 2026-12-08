@@ -80,7 +80,8 @@ function createApp({ db, config }) {
         // signed in with an admin-issued username: always a plain member session (never captain/admin powers);
         // ends as soon as the admin removes the username or disables the member
         if (user.status !== 'active' || !user.username) user = null;
-        else user = { ...user, role: 'member', memberLogin: true };
+        // …unless the username is one of the EXTRA_ADMIN_* usernames: those are admin logins
+        else if (!(config.staffUsernames || []).includes(String(user.username).toLowerCase())) user = { ...user, role: 'member', memberLogin: true };
       } else if (user && (user.status !== 'active' || (adminLoginOnly && user.role !== 'admin'))) user = null;
       if (!user) { delete req.session.userId; delete req.session.memberLogin; }
     }

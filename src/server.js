@@ -34,16 +34,40 @@ function ensureAdmin(db, config) {
     if (process.env.SOCIETY_NAME) setSetting(db, 'society_name', config.societyName);
     console.log(`Created first admin ${config.adminEmail}${config.adminPassword ? '' : ` with one-time dev password ${pw} (set ADMIN_PASSWORD to choose your own)`}`);
   }
+  const staffUsernames = [];
   for (const x of config.extraAdmins || []) {
-    if (db.prepare('SELECT 1 FROM users WHERE lower(email)=lower(?)').get(x.email)) continue; // already there
-    if (!x.password || x.password.length < 10 || x.password === config.demoPassword) {
-      console.error(`!! ${x.envName}_EMAIL is set but ${x.envName}_PASSWORD is missing, shorter than 10 characters or the demo password: extra admin not created.`);
-      continue;
+    const label = x.username || x.email;
+    if (x.username && users.usernameError(x.username)) { console.error(`!! ${x.envName}_USERNAME is not a valid username: extra admin not set up.`); continue; }
+    // find the account: by email, by username, or by the name of an existing member (_MEMBER)
+    let u = x.email ? db.prepare('SELECT * FROM users WHERE lower(email)=lower(?)').get(x.email) : null;
+    if (!u && x.username) u = db.prepare('SELECT * FROM users WHERE lower(username)=lower(?)').get(x.username);
+    if (!u && x.member) {
+      const hits = db.prepare('SELECT * FROM users WHERE lower(name)=lower(?)').all(x.member);
+      if (hits.length > 1) { console.error(`!! ${x.envName}_MEMBER matches more than one member: extra admin not set up.`); continue; }
+      u = hits[0];
+      if (!u) { console.error(`!! ${x.envName}_MEMBER: no member with that name: extra admin not set up.`); continue; }
     }
-    const id = users.createUser(db, { name: x.name, email: x.email, passwordHash: users.hashPassword(x.password), role: 'admin', index: null });
-    db.prepare('UPDATE users SET plays=0 WHERE id=?').run(id); // a testing/admin account, not a player
-    console.log(`Created extra admin ${x.email} (non-playing)`);
+    if (u) {
+      // existing account: make sure it is an active admin with the username / login set (passwords already set are kept)
+      const sets = []; const vals = [];
+      if (u.role !== 'admin') { sets.push("role='admin'"); }
+      if (u.status !== 'active') { sets.push("status='active'"); }
+      if (x.username && (u.username || '').toLowerCase() !== x.username && !users.usernameTaken(db, x.username, u.id)) { sets.push('username=?'); vals.push(x.username); }
+      if (!u.password_hash && x.password && x.password.length >= 10 && x.password !== config.demoPassword) { sets.push('password_hash=?'); vals.push(users.hashPassword(x.password)); }
+      if (x.plays != null && u.plays !== x.plays) { sets.push('plays=?'); vals.push(x.plays); }
+      if (sets.length) { db.prepare(`UPDATE users SET ${sets.join(', ')} WHERE id=?`).run(...vals, u.id); console.log(`Extra admin ${label}: account updated (${sets.map((s) => s.split('=')[0]).join(', ')})`); }
+    } else {
+      if (!x.password || x.password.length < 10 || x.password === config.demoPassword) {
+        console.error(`!! ${x.envName} is set but ${x.envName}_PASSWORD is missing, shorter than 10 characters or the demo password: extra admin not created.`);
+        continue;
+      }
+      const id = users.createUser(db, { name: x.name, email: x.email || `${x.username}@admins.invalid`, passwordHash: users.hashPassword(x.password), role: 'admin', index: null });
+      db.prepare('UPDATE users SET plays=?, username=? WHERE id=?').run(x.plays == null ? 0 : x.plays, x.username || null, id); // a testing/admin account, not a player, unless _PLAYS=1
+      console.log(`Created extra admin ${label}${x.plays === 1 ? '' : ' (non-playing)'}`);
+    }
+    if (x.username) staffUsernames.push(x.username);
   }
+  config.staffUsernames = staffUsernames;
   if (config.production) {
     // Refuse to run in production while any admin/captain still uses the documented demo password.
     for (const u of db.prepare("SELECT email, password_hash FROM users WHERE role IN ('admin','captain') AND password_hash IS NOT NULL").all()) {
