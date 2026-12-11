@@ -12,7 +12,7 @@ for (const w of [320, 390, 768, 1100, 1440]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: 800 }, deviceScaleFactor: w===390?2:1 });
   const p = await ctx.newPage();
   const errs=[]; p.on('pageerror', e=>errs.push(String(e)));
-  await p.goto(srv.base + '/login'); await p.fill('input[name=email]', 'admin@example.test'); await p.fill('input[name=password]', 'flamingo-demo-1'); await Promise.all([p.waitForNavigation(), p.click('form[action="/login"] button[type=submit]')]);
+  await p.goto(srv.base + '/login'); await p.fill('input[name=email]', 'admin@example.test'); await p.fill('input[name=password]', 'society-demo-1'); await Promise.all([p.waitForNavigation(), p.click('form[action="/login"] button[type=submit]')]);
   for (const path of [...pages, ...adminPages]) {
     await p.goto(srv.base + path, { waitUntil: 'load' });
     const r = await p.evaluate(() => {

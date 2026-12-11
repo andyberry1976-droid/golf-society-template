@@ -61,14 +61,14 @@ test('a member username login is still a plain member session', async () => {
   const { startApp, Client } = require('./helpers');
   const db = D.open(':memory:');
   const m = users.createUser(db, { name: 'Player B', email: 'player.b@members.invalid', index: 12, role: 'admin' });
-  db.prepare("UPDATE users SET username='bob', password_hash=? WHERE id=?").run(users.hashPassword('bob-password-1'), m);
+  db.prepare("UPDATE users SET username='player1', password_hash=? WHERE id=?").run(users.hashPassword('player-password-1'), m);
   const cfg = load({ NODE_ENV: 'test', SESSION_SECRET: 'x'.repeat(32) });
   ensureAdmin(db, cfg);
   const app = await startApp(db, { adminLoginOnly: false, ...cfg });
   try {
     const c = new Client(app.base);
     const t = await c.csrf();
-    await c.req('POST', '/login', { form: { _csrf: t, email: 'bob', password: 'bob-password-1' } });
+    await c.req('POST', '/login', { form: { _csrf: t, email: 'player1', password: 'player-password-1' } });
     assert.equal((await c.get('/admin')).status, 403);
   } finally { await app.close(); }
 });

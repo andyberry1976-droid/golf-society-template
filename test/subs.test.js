@@ -37,7 +37,7 @@ test('the WhatsApp list matches real members; applying is idempotent and leaves 
 test('HTTP: staff page, toggle + edit with audit, filters, Excel; members only see their own', async () => {
   const db = seeded(); const app = await startApp(db);
   try {
-    const adm = new Client(app.base); await adm.login('admin@example.test', 'flamingo-demo-1');
+    const adm = new Client(app.base); await adm.login('admin@example.test', 'society-demo-1');
     let p = await adm.get('/admin/subs'); assert.equal(p.status, 200); assert.match(p.text_, /Subs 2026/); assert.match(p.text_, /Apply the WhatsApp list/);
     assert.match((await adm.get('/admin')).text_, /href="\/admin\/subs"/);
     assert.equal((await adm.post('/admin/subs/apply-list', {})).status, 302);
@@ -55,10 +55,10 @@ test('HTTP: staff page, toggle + edit with audit, filters, Excel; members only s
     const wb = new ExcelJS.Workbook(); await wb.xlsx.load(Buffer.from(await r.arrayBuffer()));
     const ws = wb.worksheets[0]; let found = false; ws.eachRow((row) => { if (row.getCell(1).value === 'Player 1') { found = true; assert.equal(row.getCell(4).value, 'Yes'); assert.equal(row.getCell(6).value, 20); } });
     assert.ok(found);
-    const cap = new Client(app.base); await cap.login('captain@example.test', 'flamingo-demo-1');
+    const cap = new Client(app.base); await cap.login('captain@example.test', 'society-demo-1');
     const cp = await cap.get('/admin/subs'); assert.equal(cp.status, 200); assert.doesNotMatch(cp.text_, /Apply the WhatsApp list/);
     assert.equal((await cap.post('/admin/subs/apply-list', {})).status, 403);
-    const mem = new Client(app.base); await mem.login('member@example.test', 'flamingo-demo-1');
+    const mem = new Client(app.base); await mem.login('member@example.test', 'society-demo-1');
     assert.equal((await mem.get('/admin/subs')).status, 403);
     assert.equal((await fetch(app.base + '/admin/subs.xlsx', { headers: { cookie: mem._cookieHeader() } })).status, 403);
     const acc = await mem.get('/account'); assert.match(acc.text_, /My subs \(2026\)/); assert.doesNotMatch(acc.text_, /Player 1/);
@@ -69,7 +69,7 @@ test('feature flag off hides Subs', async () => {
   const db = seeded(); db.prepare("INSERT OR REPLACE INTO settings(key,value) VALUES ('feature_subs','0')").run();
   const app = await startApp(db);
   try {
-    const adm = new Client(app.base); await adm.login('admin@example.test', 'flamingo-demo-1');
+    const adm = new Client(app.base); await adm.login('admin@example.test', 'society-demo-1');
     assert.equal((await adm.get('/admin/subs')).status, 404);
     assert.doesNotMatch((await adm.get('/admin')).text_, /href="\/admin\/subs"/);
     assert.doesNotMatch((await adm.get('/account')).text_, /My subs/);

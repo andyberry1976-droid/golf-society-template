@@ -266,11 +266,11 @@ test('members-only mode hides content from visitors', async (t) => {
 test('settings rebrand the site; season & scheme editing works', async (t) => {
   const s = await setup(); t.after(s.close);
   const a = await s.as(0);
-  const r = await a.post('/admin/settings', { society_name: 'The Birdie Badgers Golf Society', short_name: 'Birdie Badgers', hero_title: 'The Birdie Badgers', hero_ribbon: 'Golf Club', est_text: 'Est. 1999', tagline: 'Hello', join_blurb: 'Join', footer_blurb: 'Foot', currency: '€', contact_email: '', invite_code: 'BADGER', default_allowance: '95', max_index: '54', default_start_index: '28', positions: '20, 10, 5', participation: '2', best_n: '4', soft_cap: '1', hard_cap: '1' });
+  const r = await a.post('/admin/settings', { society_name: 'Society 2 Golf Society', short_name: 'Society 2', hero_title: 'Society 2', hero_ribbon: 'Golf Club', est_text: 'Est. 1999', tagline: 'Hello', join_blurb: 'Join', footer_blurb: 'Foot', currency: '€', contact_email: '', invite_code: 'SOCIETY2', default_allowance: '95', max_index: '54', default_start_index: '28', positions: '20, 10, 5', participation: '2', best_n: '4', soft_cap: '1', hard_cap: '1' });
   assert.equal(r.status, 302);
   const home = (await s.anon().get('/')).text_;
-  assert.match(home, /Birdie Badgers/);
-  assert.ok(!home.includes('Fairway Flamingos'));
+  assert.match(home, /Society 2/);
+  assert.ok(!home.includes('Society 1'));
   const sch = JSON.parse(s.db.prepare("SELECT value FROM settings WHERE key='oom_default_scheme'").get().value);
   assert.deepEqual(sch, { mode: 'points', countback: false, positions: [20, 10, 5], participation: 2, bestN: 4 });
   const bad = await a.post('/admin/settings', { society_name: '', short_name: '', hero_title: '', currency: '', default_allowance: 'x', max_index: '54', default_start_index: '28', positions: 'a,b', participation: '2' });

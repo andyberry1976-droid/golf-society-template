@@ -42,9 +42,9 @@ test('migration: adds a nullable username column + case-insensitive unique index
   const col = cols.find((c) => c.name === 'username');
   assert.ok(col && col.notnull === 0, 'username column added, nullable');
   assert.deepEqual(db.prepare('SELECT * FROM users ORDER BY id').all().map(({ username, ...r }) => { assert.equal(username, null); return r; }), before);
-  db.prepare("UPDATE users SET username='bob' WHERE email='old@t.example'").run();
+  db.prepare("UPDATE users SET username='player1' WHERE email='old@t.example'").run();
   db.prepare("INSERT INTO users(name,email) VALUES ('Two','two@t.example')").run();
-  assert.throws(() => db.prepare("UPDATE users SET username='BOB' WHERE email='two@t.example'").run(), /UNIQUE/);
+  assert.throws(() => db.prepare("UPDATE users SET username='PLAYER1' WHERE email='two@t.example'").run(), /UNIQUE/);
   db.prepare("INSERT INTO users(name,email) VALUES ('Three','three@t.example')").run(); // many NULL usernames are fine
   db.close();
 });
@@ -56,44 +56,44 @@ test('admin sets a member login: validated, unique (case-insensitive), password 
   assert.match(page, /id="member-login"/); assert.match(page, /Set up member login/);
   assert.match((await s.admin.get('/admin/members')).text_, /<th>Login<\/th>/);
   // first time: password required
-  await setLogin(s, m3, { username: 'bob.smith', password: '' });
+  await setLogin(s, m3, { username: 'player.1', password: '' });
   assert.equal(user(s.db, m3).username, null);
   await setLogin(s, m3, { username: 'b', password: 'long-enough-pw' }); // bad username
-  await setLogin(s, m3, { username: 'bob.smith', password: 'short' }); // short password
-  await setLogin(s, m3, { username: 'bob.smith', password: 'sevench' }); // 7 characters still too short
+  await setLogin(s, m3, { username: 'player.1', password: 'short' }); // short password
+  await setLogin(s, m3, { username: 'player.1', password: 'sevench' }); // 7 characters still too short
   assert.equal(user(s.db, m3).username, null);
-  const eight = await setLogin(s, m3, { username: 'bob.smith', password: 'passw0rd' }); // 8 characters is enough
+  const eight = await setLogin(s, m3, { username: 'player.1', password: 'passw0rd' }); // 8 characters is enough
   assert.equal(eight.status, 302);
-  assert.equal(user(s.db, m3).username, 'bob.smith');
+  assert.equal(user(s.db, m3).username, 'player.1');
   s.db.prepare('UPDATE users SET username=NULL WHERE id=?').run(m3);
   assert.equal(user(s.db, m3).username, null);
   const oldHash = user(s.db, m3).password_hash;
-  const r = await setLogin(s, m3, { username: '  Bob.Smith ', password: 'first-pass-123' });
+  const r = await setLogin(s, m3, { username: '  Player.1 ', password: 'first-pass-123' });
   assert.equal(r.status, 302);
   const u = user(s.db, m3);
-  assert.equal(u.username, 'bob.smith');
+  assert.equal(u.username, 'player.1');
   assert.notEqual(u.password_hash, oldHash);
   assert.match(u.password_hash, /^\$2[aby]\$/); assert.doesNotMatch(u.password_hash, /first-pass-123/);
   assert.doesNotMatch(JSON.stringify(s.db.prepare('SELECT * FROM audit_log').all()), /first-pass-123/);
   // another member can't take the same username in a different case
-  await setLogin(s, m4, { username: 'BOB.SMITH', password: 'other-pass-123' });
+  await setLogin(s, m4, { username: 'PLAYER.1', password: 'other-pass-123' });
   assert.equal(user(s.db, m4).username, null);
   // rename without a new password keeps the password
-  await setLogin(s, m3, { username: 'bobby', password: '' });
-  assert.equal(user(s.db, m3).username, 'bobby'); assert.equal(user(s.db, m3).password_hash, u.password_hash);
+  await setLogin(s, m3, { username: 'player2', password: '' });
+  assert.equal(user(s.db, m3).username, 'player2'); assert.equal(user(s.db, m3).password_hash, u.password_hash);
 });
 
 test('member logs in with username (admin-only site): success, failures, and no admin/captain powers', async (t) => {
   const s = await setup(); t.after(s.close);
   const [, cap, m3, m4] = s.ids;
-  await setLogin(s, m3, { username: 'bob', password: 'first-pass-123' });
+  await setLogin(s, m3, { username: 'player1', password: 'first-pass-123' });
   await setLogin(s, cap, { username: 'skipper', password: 'skipper-pass-1' });
   assert.match((await new Client(s.base).get('/')).text_, /href="\/login">Member login</);
-  assert.equal((await memberLogin(s.base, 'bob', 'wrong-pass-123')).r.status, 401);
+  assert.equal((await memberLogin(s.base, 'player1', 'wrong-pass-123')).r.status, 401);
   assert.equal((await memberLogin(s.base, 'nobody', 'first-pass-123')).r.status, 401);
   assert.equal((await memberLogin(s.base, 'p4@t.example', 'password-123')).r.status, 401, 'member email logins stay off on an admin-only site');
   assert.equal((await memberLogin(s.base, 'p3@t.example', 'first-pass-123')).r.status, 401, 'email login stays admin-only even with the new password');
-  const { c, r } = await memberLogin(s.base, 'BoB', 'first-pass-123'); // case-insensitive
+  const { c, r } = await memberLogin(s.base, 'Player1', 'first-pass-123'); // case-insensitive
   assert.equal(r.status, 302);
   const home = (await c.get('/')).text_;
   assert.match(home, /Change password/); assert.match(home, /Log out/); assert.doesNotMatch(home, /href="\/admin"/);
@@ -110,18 +110,18 @@ test('member logs in with username (admin-only site): success, failures, and no 
   assert.equal((await sk.c.req('POST', `/events/${s.ev}/rsvp-admin`, { form: { _csrf: await tokenFrom(sk.c, '/account/password'), user_id: m4, action: 'going' } })).status, 403);
   // disabled members can't log in
   s.db.prepare("UPDATE users SET status='disabled' WHERE id=?").run(m3);
-  assert.equal((await memberLogin(s.base, 'bob', 'first-pass-123')).r.status, 401);
+  assert.equal((await memberLogin(s.base, 'player1', 'first-pass-123')).r.status, 401);
   assert.notEqual((await c.get('/account/password')).status, 200, 'existing session ends when disabled');
 });
 
 test('member changes own password: needs the current one and an 8+ character new one', async (t) => {
   const s = await setup(); t.after(s.close);
   const m3 = s.ids[2];
-  await setLogin(s, m3, { username: 'bob', password: 'first-pass-123' });
-  const { c } = await memberLogin(s.base, 'bob', 'first-pass-123');
+  await setLogin(s, m3, { username: 'player1', password: 'first-pass-123' });
+  const { c } = await memberLogin(s.base, 'player1', 'first-pass-123');
   assert.equal((await c.get('/account')).headers.get('location'), '/account/password');
   const pg = await c.get('/account/password');
-  assert.equal(pg.status, 200); assert.match(pg.text_, /Signed in as bob/);
+  assert.equal(pg.status, 200); assert.match(pg.text_, /Signed in as player1/);
   const chg = (f) => postAt(c, '/account/password', '/account/password', { via: 'page', ...f });
   assert.equal((await chg({ current_password: 'nope-nope-nope', new_password: 'second-pass-123', new_password2: 'second-pass-123' })).status, 422);
   assert.equal((await chg({ current_password: 'first-pass-123', new_password: 'short', new_password2: 'short' })).status, 422);
@@ -130,35 +130,35 @@ test('member changes own password: needs the current one and an 8+ character new
   const ok = await chg({ current_password: 'first-pass-123', new_password: 'passw0rd', new_password2: 'passw0rd' });
   assert.equal(ok.status, 302); assert.equal(ok.headers.get('location'), '/account/password');
   assert.equal((await c.get('/account/password')).status, 200, 'still signed in after changing');
-  assert.equal((await memberLogin(s.base, 'bob', 'first-pass-123')).r.status, 401);
-  assert.equal((await memberLogin(s.base, 'bob', 'passw0rd')).r.status, 302);
+  assert.equal((await memberLogin(s.base, 'player1', 'first-pass-123')).r.status, 401);
+  assert.equal((await memberLogin(s.base, 'player1', 'passw0rd')).r.status, 302);
   assert.equal((await postAt(c, '/account/password', '/account', { name: 'Hacked Name' })).status, 403, 'admin-only site: members cannot edit their details');
 });
 
 test('admin resets a forgotten member password and can remove a member login (both sign the member out)', async (t) => {
   const s = await setup(); t.after(s.close);
   const m3 = s.ids[2];
-  await setLogin(s, m3, { username: 'bob', password: 'first-pass-123' });
-  const { c } = await memberLogin(s.base, 'bob', 'first-pass-123');
+  await setLogin(s, m3, { username: 'player1', password: 'first-pass-123' });
+  const { c } = await memberLogin(s.base, 'player1', 'first-pass-123');
   assert.equal((await c.get('/account/password')).status, 200);
   const r = await postAt(s.admin, `/admin/members/${m3}`, `/admin/members/${m3}/password`, { password: 'reset-pass-123' });
   assert.equal(r.status, 302);
   assert.notEqual((await c.get('/account/password')).status, 200, 'old session signed out');
   assert.equal((await s.admin.get('/admin')).status, 200, 'admin stays signed in');
-  assert.equal((await memberLogin(s.base, 'bob', 'first-pass-123')).r.status, 401);
-  const again = await memberLogin(s.base, 'bob', 'reset-pass-123');
+  assert.equal((await memberLogin(s.base, 'player1', 'first-pass-123')).r.status, 401);
+  const again = await memberLogin(s.base, 'player1', 'reset-pass-123');
   assert.equal(again.r.status, 302);
   await postAt(s.admin, `/admin/members/${m3}`, `/admin/members/${m3}/login/remove`, {});
   assert.equal(user(s.db, m3).username, null);
   assert.notEqual((await again.c.get('/account/password')).status, 200);
-  assert.equal((await memberLogin(s.base, 'bob', 'reset-pass-123')).r.status, 401);
+  assert.equal((await memberLogin(s.base, 'player1', 'reset-pass-123')).r.status, 401);
 });
 
 test('normal (not admin-only) site: username login works alongside email logins and gets My account', async (t) => {
   const s = await setup({}); t.after(s.close);
   const m3 = s.ids[2];
-  await setLogin(s, m3, { username: 'bob', password: 'first-pass-123' });
-  const { c, r } = await memberLogin(s.base, 'bob', 'first-pass-123');
+  await setLogin(s, m3, { username: 'player1', password: 'first-pass-123' });
+  const { c, r } = await memberLogin(s.base, 'player1', 'first-pass-123');
   assert.equal(r.status, 302);
   assert.equal((await c.get('/account')).status, 200);
   assert.equal((await c.get('/admin')).status, 403);

@@ -73,7 +73,7 @@ test('HTTP: export → edit + new row → preview → confirm; audited; omitted 
   const db = seeded();
   const app = await startApp(db);
   try {
-    const cap = new Client(app.base); await cap.login('admin@example.test', 'flamingo-demo-1');
+    const cap = new Client(app.base); await cap.login('admin@example.test', 'society-demo-1');
     const S26 = db.prepare("SELECT id FROM seasons WHERE name='2026'").get().id;
     assert.match((await cap.get('/admin/events')).text_, /Export to Excel/);
     const dl = await download(cap, `/admin/events/export.xlsx?season=${S26}`);
@@ -125,7 +125,7 @@ test('bad rows are listed and block the import; unticked unknown course is an er
   const db = seeded();
   const app = await startApp(db);
   try {
-    const adm = new Client(app.base); await adm.login('admin@example.test', 'flamingo-demo-1');
+    const adm = new Client(app.base); await adm.login('admin@example.test', 'society-demo-1');
     const before = snapshot(db);
     const buf = await edit(await XL.exportWorkbook(db, { blank: true }), (ws, col) => {
       const put = (r, vals) => { for (const [k, v] of Object.entries(vals)) ws.getRow(r).getCell(col[k]).value = v; };
@@ -135,7 +135,7 @@ test('bad rows are listed and block the import; unticked unknown course is an er
       put(5, { ID: 99999, 'Date (dd/mm/yyyy)': '03/03/2026', 'Event name': 'Ghost event' });
       put(6, { 'Date (dd/mm/yyyy)': '04/03/2026', 'Event name': 'Done already', Status: 'completed' });
       put(7, { 'Date (dd/mm/yyyy)': '05/03/2026', 'Event name': 'Yes-ish', 'Order of Merit (Y/N)': 'maybe' });
-      put(8, { 'Date (dd/mm/yyyy)': '06/03/2026', 'Event name': 'A good one', Course: 'Kingsbrook' });
+      put(8, { 'Date (dd/mm/yyyy)': '06/03/2026', 'Event name': 'A good one', Course: 'Course 6' });
     });
     const up = await upload(adm, buf);
     assert.equal(up.status, 200);
@@ -158,7 +158,7 @@ test('permissions: members cannot export or import; logged-out users are sent to
   const db = seeded();
   const app = await startApp(db);
   try {
-    const mem = new Client(app.base); await mem.login('member@example.test', 'flamingo-demo-1');
+    const mem = new Client(app.base); await mem.login('member@example.test', 'society-demo-1');
     assert.equal((await download(mem, '/admin/events/export.xlsx')).status, 403);
     assert.equal((await mem.get('/admin/events/import')).status, 403);
     assert.equal((await upload(mem, await XL.exportWorkbook(db))).status, 403);
@@ -183,9 +183,9 @@ test('Excel buttons are discoverable: public /events (staff only), admin dashboa
   const db = seeded();
   const app = await startApp(db);
   try {
-    const cap = new Client(app.base); await cap.login('captain@example.test', 'flamingo-demo-1');
-    const adm = new Client(app.base); await adm.login('admin@example.test', 'flamingo-demo-1');
-    const mem = new Client(app.base); await mem.login('member@example.test', 'flamingo-demo-1');
+    const cap = new Client(app.base); await cap.login('captain@example.test', 'society-demo-1');
+    const adm = new Client(app.base); await adm.login('admin@example.test', 'society-demo-1');
+    const mem = new Client(app.base); await mem.login('member@example.test', 'society-demo-1');
     const ev = (await adm.get('/events')).text_;
     assert.match(ev, /href="\/admin\/events\/export\.xlsx[^"]*"[^>]*>⬇ Export to Excel/);
     assert.match(ev, /href="\/admin\/events\/import"/);
@@ -200,8 +200,8 @@ test('Excel is admin-only: captains and members get 403 and see no buttons; logg
   const app = await startApp(db);
   try {
     const ev = db.prepare('SELECT id FROM events ORDER BY id LIMIT 1').get().id;
-    const cap = new Client(app.base); await cap.login('captain@example.test', 'flamingo-demo-1');
-    const mem = new Client(app.base); await mem.login('member@example.test', 'flamingo-demo-1');
+    const cap = new Client(app.base); await cap.login('captain@example.test', 'society-demo-1');
+    const mem = new Client(app.base); await mem.login('member@example.test', 'society-demo-1');
     const anon = new Client(app.base);
     const urls = ['/admin/events/export.xlsx', '/admin/events/export.xlsx?blank=1', '/admin/events/import', `/admin/events/${ev}/scores.xlsx`, `/admin/events/${ev}/scores.xlsx?blank=1`, '/admin/scores.xlsx?season=1', '/admin/scores/import', '/admin/subs.xlsx'];
     const XL = /\.xlsx|events\/import|scores\/import|Excel/;

@@ -9,7 +9,7 @@
  */
 const r1 = (n) => Math.round(n * 10) / 10;
 const minRounds = (eventCount) => Math.max(3, Math.ceil(eventCount * 0.4));
-/** "2026 Valley View Euro — Round 2", "August Stableford 2026" */
+/** "2026 Course 9 Euro — Round 2", "August Stableford 2026" */
 const evLabel = (r, withYear) => { const t = r.title.replace(/ \([^)]*\)$/, ''); return withYear && !/\b(19|20)\d\d\b/.test(t) ? `${t.replace(/ — .*$/, '')} ${r.event_date.slice(0, 4)}` : t.replace(/^(.*?Stableford) — .*$/, '$1'); };
 
 function load(db) {

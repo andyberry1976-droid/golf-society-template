@@ -159,22 +159,22 @@ test('scaffold: parses args', () => {
 
 test('scaffold: CSV import -> config + seed + working database', async () => {
   const out = tmp(); const dbPath = path.join(out, 'check.db');
-  const r = await scaffold({ slug: 'test-hackers', name: 'The Test Hackers Golf Society', out, import: [fx('members.csv'), fx('events.csv'), fx('results.csv')], set: ['features.rsvp=false', 'branding.colors.primary=#225588', 'rules.handicap.module=society'], db: dbPath });
-  const cfg = JSON.parse(fs.readFileSync(path.join(out, 'test-hackers', 'site.config.json'), 'utf8'));
-  assert.equal(cfg.name, 'The Test Hackers Golf Society');
-  assert.equal(cfg.branding.short_name, 'Test Hackers');
+  const r = await scaffold({ slug: 'society-4', name: 'Society 4 Golf Society', out, import: [fx('members.csv'), fx('events.csv'), fx('results.csv')], set: ['features.rsvp=false', 'branding.colors.primary=#225588', 'rules.handicap.module=society'], db: dbPath });
+  const cfg = JSON.parse(fs.readFileSync(path.join(out, 'society-4', 'site.config.json'), 'utf8'));
+  assert.equal(cfg.name, 'Society 4 Golf Society');
+  assert.equal(cfg.branding.short_name, 'Society 4');
   assert.equal(cfg.branding.colors.primary, '#225588');
   assert.equal(cfg.features.rsvp, false);
   assert.deepEqual(cfg.seed, { type: 'import', file: 'seed/import.json' });
   assert.deepEqual(r.counts, { members: 3, events: 2, results: 4 });
-  const imp = JSON.parse(fs.readFileSync(path.join(out, 'test-hackers', 'seed', 'import.json'), 'utf8'));
+  const imp = JSON.parse(fs.readFileSync(path.join(out, 'society-4', 'seed', 'import.json'), 'utf8'));
   assert.equal(imp.members[2].name, 'Player 62');
   assert.equal(imp.events[0].date, '2026-04-12', 'UK dates normalised');
   assert.equal(r.built.people, 3); assert.equal(r.built.results, 3);
   assert.ok(r.built.warnings.some((w) => /Player 72/.test(w)), 'unknown players reported, not silently dropped');
   const D = require('better-sqlite3'); const db = new D(dbPath, { readonly: true });
   const S = Object.fromEntries(db.prepare('SELECT key,value FROM settings').all().map((x) => [x.key, x.value]));
-  assert.equal(S.society_name, 'The Test Hackers Golf Society');
+  assert.equal(S.society_name, 'Society 4 Golf Society');
   assert.equal(S.feature_rsvp, '0'); assert.equal(S.handicap_mode, 'society');
   assert.equal(db.prepare('SELECT COUNT(*) n FROM users').get().n, 3);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM results r JOIN users u ON u.id=r.user_id WHERE u.name='Player 60' AND r.stableford=38").get().n, 1);
@@ -187,17 +187,17 @@ test('scaffold: XLSX import', async () => {
   const out = tmp(); const book = path.join(out, 'society.xlsx');
   const wb = new ExcelJS.Workbook();
   wb.addWorksheet('Members').addRows([['Name', 'HCP'], ['Player 67', 14], ['Player 66', 6.2]]);
-  wb.addWorksheet('Courses').addRows([['Name', 'Par', 'Rating', 'Slope'], ['Hilltop', 70, 69.1, 125]]);
-  wb.addWorksheet('Events').addRows([['Title', 'Date', 'Venue', 'Status'], ['Opener', new Date('2026-03-07T00:00:00Z'), 'Hilltop', 'completed']]);
+  wb.addWorksheet('Courses').addRows([['Name', 'Par', 'Rating', 'Slope'], ['Course 8', 70, 69.1, 125]]);
+  wb.addWorksheet('Events').addRows([['Title', 'Date', 'Venue', 'Status'], ['Opener', new Date('2026-03-07T00:00:00Z'), 'Course 8', 'completed']]);
   wb.addWorksheet('Results').addRows([['Event', 'Player', 'Points'], ['Opener', 'Player 67', 36], ['Opener', 'Player 66', 33]]);
   wb.addWorksheet('Honours').addRows([['Trophy', 'Year', 'Player'], ['Club Champion', 2025, 'Player 66']]);
   wb.addWorksheet('Notes').addRows([['ignored']]);
   await wb.xlsx.writeFile(book);
-  const r = await scaffold({ slug: 'xl-club', name: 'XL Club', out, import: [book], db: path.join(out, 'x.db') });
+  const r = await scaffold({ slug: 'society-6', name: 'Society 6', out, import: [book], db: path.join(out, 'x.db') });
   assert.deepEqual(r.counts, { members: 2, courses: 1, events: 1, results: 2, honours: 1 });
   assert.equal(r.built.results, 2); assert.equal(r.built.honours, 1);
   const D = require('better-sqlite3'); const db = new D(path.join(out, 'x.db'), { readonly: true });
-  assert.equal(db.prepare("SELECT slope FROM courses WHERE name='Hilltop'").get().slope, 125);
+  assert.equal(db.prepare("SELECT slope FROM courses WHERE name='Course 8'").get().slope, 125);
   assert.equal(db.prepare("SELECT event_date FROM events WHERE title='Opener'").get().event_date, '2026-03-07');
   db.close();
 });
@@ -213,8 +213,8 @@ test('scaffold: refuses to overwrite, rejects bad input', async () => {
 
 test('scaffold: a scaffolded site boots and shows its own branding', async () => {
   const out = tmp();
-  await scaffold({ slug: 'boot-club', name: 'Boot Club', out, set: ['branding.colors.accent=#ff0000', 'features.awards=false'] });
-  const cfg = JSON.parse(fs.readFileSync(path.join(out, 'boot-club', 'site.config.json'), 'utf8')); cfg.dir = path.join(out, 'boot-club');
+  await scaffold({ slug: 'society-5', name: 'Society 5', out, set: ['branding.colors.accent=#ff0000', 'features.awards=false'] });
+  const cfg = JSON.parse(fs.readFileSync(path.join(out, 'society-5', 'site.config.json'), 'utf8')); cfg.dir = path.join(out, 'society-5');
   const db = open(':memory:', { site: cfg });
   for (const [k, v] of Object.entries(site.toSettings(cfg))) require('../src/db').setSetting(db, k, v);
   require('../src/lib/baseline').seedBase(db);
@@ -222,7 +222,7 @@ test('scaffold: a scaffolded site boots and shows its own branding', async () =>
   try {
     const c = new Client(app.base);
     const home = await c.get('/');
-    assert.match(home.text_, /Boot Club/); assert.doesNotMatch(home.text_, /Demo/);
+    assert.match(home.text_, /Society 5/); assert.doesNotMatch(home.text_, /Demo/);
     assert.match(home.text_, /--pk:#ff0000/);
     assert.equal((await c.get('/awards')).status, 404);
   } finally { await app.close(); }

@@ -21,8 +21,8 @@ async function setup() {
     const id = users.createUser(db, { name, email, passwordHash: users.hashPassword('password-123'), index: 18, joinedOn: '2025-01-01' });
     db.prepare('UPDATE users SET role=?, username=? WHERE id=?').run(role, username, id); return id;
   };
-  const ids = { admin: mk('Player Admin', 'pa@t.example', 'admin', null), a: mk('Player One', 'p1@t.example', 'member', 'player1'), b: mk('Player Two', 'p2@t.example', 'member', 'player2') };
-  db.prepare("INSERT INTO fantasy_teams(season,manager_name,team_name,user_id,picks,captain) VALUES (2026,'Player One','Old Team',?,?,?)").run(ids.a, JSON.stringify([{ name: 'X', user_id: null, price: 5 }]), 'X');
+  const ids = { admin: mk('Player Admin', 'pa@t.example', 'admin', null), a: mk('Player 1', 'p1@t.example', 'member', 'player1'), b: mk('Player 2', 'p2@t.example', 'member', 'player2') };
+  db.prepare("INSERT INTO fantasy_teams(season,manager_name,team_name,user_id,picks,captain) VALUES (2026,'Player 1','Old Team',?,?,?)").run(ids.a, JSON.stringify([{ name: 'X', user_id: null, price: 5 }]), 'X');
   const old = JSON.stringify(db.prepare('SELECT * FROM fantasy_teams WHERE season<=2026 ORDER BY id').all());
   const { R, P } = prices(db);
   assert.equal(P.season, FL.MEMBER_TEAM_SEASON);
@@ -54,12 +54,12 @@ test('member creates ONE team linked to their profile, then edits it; older seas
   assert.match((await c.get('/fantasy-league')).text_, /Pick my team/);
   assert.equal((await c.get('/fantasy-league/my-team')).status, 200);
   const five = s.cheap(5);
-  assert.equal((await save(c, { team_name: 'Fairway Five', picks: five, captain: five[2] })).status, 302);
+  assert.equal((await save(c, { team_name: 'Team 3', picks: five, captain: five[2] })).status, 302);
   let rows = mine(s.db, s.ids.a); assert.equal(rows.length, 1);
-  assert.equal(rows[0].manager_name, 'Player One'); assert.equal(rows[0].captain, five[2]); assert.equal(rows[0].created_by, s.ids.a);
+  assert.equal(rows[0].manager_name, 'Player 1'); assert.equal(rows[0].captain, five[2]); assert.equal(rows[0].created_by, s.ids.a);
   const five2 = [...five.slice(0, 4), s.cheap(1, 5)[0]];
-  assert.equal((await save(c, { team_name: 'Fairway Five II', picks: five2, captain: five2[4] })).status, 302);
-  rows = mine(s.db, s.ids.a); assert.equal(rows.length, 1); assert.equal(rows[0].team_name, 'Fairway Five II'); assert.equal(rows[0].captain, five2[4]);
+  assert.equal((await save(c, { team_name: 'Team 4', picks: five2, captain: five2[4] })).status, 302);
+  rows = mine(s.db, s.ids.a); assert.equal(rows.length, 1); assert.equal(rows[0].team_name, 'Team 4'); assert.equal(rows[0].captain, five2[4]);
   assert.match((await c.get('/fantasy-league')).text_, /Change my team/);
   assert.equal(old(s.db), s.old);
 });

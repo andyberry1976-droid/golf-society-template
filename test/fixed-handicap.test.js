@@ -75,7 +75,7 @@ test('Demo UI: no slope/rating/WHS wording; admin sets a handicap -> history + a
   const { db, past: done } = seedDemoPlusEvents();
   const app = await startApp(db);
   try {
-    const adm = new Client(app.base); await adm.login('admin@example.test', 'flamingo-demo-1');
+    const adm = new Client(app.base); await adm.login('admin@example.test', 'society-demo-1');
     const ben = db.prepare("SELECT id FROM users WHERE name='Player 1'").get().id;
     const pages = ['/admin/courses', `/events/${done}`, `/admin/events/${done}/results`, `/admin/events/${done}/edit`, '/admin/events/new', `/admin/members/${ben}`, '/admin/settings', `/players/${ben}`, '/rules'];
     for (const p of pages) {

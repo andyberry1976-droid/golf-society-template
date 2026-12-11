@@ -75,9 +75,9 @@ test('fantasy admin: only admins see/use it; add golfer with price; enter a team
     await mem.login('fa-mem@t.example'); await cap.login('fa-cap@t.example'); await adm.login('fa-admin@t.example');
     for (const c of [anon, mem, cap]) { const r = await c.get('/fantasy-league'); assert.equal(r.status, 200); assert.doesNotMatch(r.text_, /id="fl-admin"/); }
     const pg = await adm.get('/fantasy-league'); assert.match(pg.text_, /id="fl-admin"/); assert.match(pg.text_, /Admin: add players/);
-    assert.equal((await mem.post('/fantasy-league/admin/players', { name: 'Hacker', price: '5' })).status, 403);
+    assert.equal((await mem.post('/fantasy-league/admin/players', { name: 'Player 90', price: '5' })).status, 403);
     assert.equal((await cap.post('/fantasy-league/admin/teams', { team_name: 'x' })).status, 403);
-    assert.equal((await anon.req('POST', '/fantasy-league/admin/players', { form: { name: 'Hacker', price: '5' } })).status, 403, 'no CSRF token');
+    assert.equal((await anon.req('POST', '/fantasy-league/admin/players', { form: { name: 'Player 90', price: '5' } })).status, 403, 'no CSRF token');
     assert.equal((await adm.req('POST', '/fantasy-league/admin/players', { form: { name: 'No Token', price: '5' } })).status, 403, 'admin without CSRF token');
     // add golfers
     let r = await adm.post('/fantasy-league/admin/players', { name: 'New Signing', price: '4.5' }); assert.equal(r.status, 302);
@@ -126,14 +126,14 @@ test('fantasy admin: only admins see/use it; add golfer with price; enter a team
 
 test('first admin is created when seed members exist but nobody can log in as admin; never duplicated', () => {
   const { ensureAdmin } = require('../src/server'); const db = open(':memory:');
-  db.prepare("INSERT INTO users(name,email,role) VALUES ('Seeded One','seed1@t.example','admin')").run(); // seeded, no login
+  db.prepare("INSERT INTO users(name,email,role) VALUES ('Admin 2','seed1@t.example','admin')").run(); // seeded, no login
   const cfg = { adminEmail: 'admin2@t.example', adminPassword: 'a-long-password-1', adminName: 'Admin', production: false, demoPassword: 'x' };
   ensureAdmin(db, cfg);
   assert.equal(db.prepare("SELECT role FROM users WHERE email='admin2@t.example'").get().role, 'admin');
   ensureAdmin(db, cfg); assert.equal(db.prepare("SELECT COUNT(*) n FROM users WHERE email='admin2@t.example'").get().n, 1);
 });
 
-test('optional per-site theme.css is appended to the theme; generic wording (no flamingo copy)', () => {
+test('optional per-site theme.css is appended to the theme; generic wording (no Society 1 copy)', () => {
   const fs = require('fs'); const os = require('os'); const path = require('path'); const site = require('../src/site');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'th-')); fs.writeFileSync(path.join(dir, 'theme.css'), '.hero{color:red}</style>');
   assert.equal(site.themeCss({ dir, branding: { colors: { primary: '#112233' } } }), ':root{--em:#112233}.hero{color:red}>');

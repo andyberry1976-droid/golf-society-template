@@ -17,7 +17,7 @@ test('mini-league tables use the main table points (captain double), re-ranked i
   const base = { players: ids.map((id, i) => ({ user_id: id, name: `Player ${i + 1}`, price: 5 })) };
   const names = base.players.map((p) => p.name);
   const mk = (team, cap) => { const r = FA.addTeam(db, 2026, { manager_name: 'Mgr ' + team, team_name: team, picks: names, captain: cap }, base, FL.RULES); assert.ok(r.ok, team); return r.row.id; };
-  const t = { a: mk('Alpha', 'Player 1'), b: mk('Bravo', 'Player 2'), c: mk('Charlie', 'Player 3'), d: mk('Delta', 'Player 1'), e: mk('Echo', 'Player 5') };
+  const t = { a: mk('Team 1', 'Player 1'), b: mk('Team 2', 'Player 2'), c: mk('Team 3', 'Player 3'), d: mk('Team 4', 'Player 1'), e: mk('Team 5', 'Player 5') };
   const A = FM.create(db, 2026, 'League A').row; const B = FM.create(db, 2026, 'League B').row;
   for (const k of ['a', 'b', 'c']) assert.ok(FM.assign(db, 2026, t[k], A.id).ok);
   assert.ok(FM.assign(db, 2026, t.d, B.id).ok);
@@ -26,7 +26,7 @@ test('mini-league tables use the main table points (captain double), re-ranked i
   let teams = FA.teams(db, 2026); let tb = FM.tables(db, 2026, teams, FL.monthly(db, 2026, teams));
   assert.equal(tb.scored, false);
   assert.deepEqual(tb.leagues.map((l) => [l.name, l.count, l.warn]), [['League A', 3, true], ['League B', 1, true]]);
-  assert.deepEqual(tb.unassigned.map((x) => x.team_name), ['Echo']);
+  assert.deepEqual(tb.unassigned.map((x) => x.team_name), ['Team 5']);
 
   const ev = addEvent(db, { season, course, title: 'March Medal', date: '2026-03-14', status: 'completed' });
   res(ev, ids[0], 1, 38); res(ev, ids[1], 2); res(ev, ids[2], 3); res(ev, ids[3], 4);
@@ -35,9 +35,9 @@ test('mini-league tables use the main table points (captain double), re-ranked i
   const main = new Map(ml.grid.map((g) => [g.team.id, g.total]));
   const la = tb.leagues.find((l) => l.id === A.id);
   for (const r of la.rows) assert.equal(r.total, main.get(r.team.id), 'same points as the main table');
-  assert.deepEqual(la.rows.map((r) => [r.pos, r.team.team_name]), [[1, 'Alpha'], [2, 'Bravo'], [3, 'Charlie']], 'captain doubled: Player 1 won');
+  assert.deepEqual(la.rows.map((r) => [r.pos, r.team.team_name]), [[1, 'Team 1'], [2, 'Team 2'], [3, 'Team 3']], 'captain doubled: Player 1 won');
   assert.ok(main.get(t.a) > main.get(t.b) && main.get(t.b) > main.get(t.c));
-  assert.deepEqual(tb.leagues.find((l) => l.id === B.id).rows.map((r) => [r.pos, r.team.team_name]), [[1, 'Delta']], 'own positions, not the main table ones');
+  assert.deepEqual(tb.leagues.find((l) => l.id === B.id).rows.map((r) => [r.pos, r.team.team_name]), [[1, 'Team 4']], 'own positions, not the main table ones');
   // ties share a place
   const tied = FM.rank([{ team: { id: 1, team_name: 'Y' }, total: 10 }, { team: { id: 2, team_name: 'X' }, total: 10 }, { team: { id: 3, team_name: 'Z' }, total: 4 }]);
   assert.deepEqual(tied.map((r) => [r.pos, r.tied, r.team.team_name]), [[1, true, 'X'], [1, true, 'Y'], [3, false, 'Z']]);
@@ -63,7 +63,7 @@ test('one mini-league per team: enforced by the DB and by the server rules; move
   assert.equal(FM.assign(db, 2026, tA, 99999).ok, false, 'unknown league refused');
   assert.ok(FM.assign(db, 2026, tA, '').ok, 'take out'); assert.equal(FM.leagueOfTeam(db, tA), null);
   assert.equal(FM.rename(db, 2026, A.id, 'League B').ok, false, 'rename clash refused');
-  assert.ok(FM.rename(db, 2026, A.id, 'The Hackers').ok); assert.equal(FM.getLeague(db, 2026, A.id).name, 'The Hackers');
+  assert.ok(FM.rename(db, 2026, A.id, 'League C').ok); assert.equal(FM.getLeague(db, 2026, A.id).name, 'League C');
   FM.assign(db, 2026, tA, A.id);
   const del = FM.remove(db, 2026, A.id); assert.ok(del.ok); assert.equal(del.teams, 1);
   assert.equal(FM.leagueOfTeam(db, tA), null); assert.ok(db.prepare('SELECT 1 FROM fantasy_teams WHERE id=?').get(tA), 'the team itself is untouched');

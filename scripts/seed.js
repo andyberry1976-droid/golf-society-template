@@ -2,7 +2,7 @@
 /**
  * Seed script.
  *   npm run seed                 the Demo society (members, handicaps, no events) + 3 demo logins
- *   node scripts/seed.js --demo  the fictional Fairway Flamingos demo (18 members, no events)
+ *   node scripts/seed.js --demo  the fictional Society 1 demo (18 members, no events)
  *   node scripts/seed.js --reset delete the database file first
  *   node scripts/seed.js --blank only the starter data + first admin from ADMIN_EMAIL / ADMIN_PASSWORD
  * In NODE_ENV=production the demo data is refused unless SEED_DEMO=true.
@@ -23,10 +23,10 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 
 const COURSES = [
-  ['Wobbly Pines Golf Club', 'Yellow', 71, 70.4, 128, 'Little Wobbling'],
-  ['Little Mudwick Links', 'Yellow', 72, 71.8, 131, 'Mudwick-on-Sea'],
-  ["St Fumble's Park", 'Yellow', 70, 69.2, 124, 'Fumbleton'],
-  ['Bunkerton Hall', 'Yellow', 73, 72.5, 133, 'Bunkerton'],
+  ['Course 1', 'Yellow', 71, 70.4, 128, 'Town 1'],
+  ['Course 2', 'Yellow', 72, 71.8, 131, 'Town 2'],
+  ["Course 3", 'Yellow', 70, 69.2, 124, 'Town 3'],
+  ['Course 4', 'Yellow', 73, 72.5, 133, 'Town 4'],
 ];
 const CITATIONS = {
   'Wooden Spoon': 'Finished last so consistently that we named the trophy after the spoon.',
@@ -46,10 +46,10 @@ const AWARD_WINNERS = { 'Wooden Spoon': 'Player 54', 'Sandbagger of the Year': '
 
 function seedDemo(db, { now = new Date(), log = () => {} } = {}) {
   seedBase(db);
-  // the fictional demo uses the WHS-style engine, position points and the Flamingos branding
+  // the fictional demo uses the WHS-style engine, position points and the Society 1 branding
   setSetting(db, 'handicap_mode', 'whs');
   setSetting(db, 'oom_default_scheme', JSON.stringify({ positions: [30, 24, 20, 17, 14, 12, 10, 8, 6, 5, 4, 3, 2, 1], participation: 5, bestN: null }));
-  for (const [k, v] of Object.entries({ society_name: 'The Fairway Flamingos Golf Society', short_name: 'Fairway Flamingos', hero_title: 'The Fairway Flamingos', tagline: 'Pink socks. Wonky swings. Serious banter. A friendly society for golfers who take the game lightly and the sausage rolls very seriously.', footer_blurb: 'A fictional society for fun, friendship and fairly flexible rules.' })) setSetting(db, k, v);
+  for (const [k, v] of Object.entries({ society_name: 'Society 1 Golf Society', short_name: 'Society 1', hero_title: 'Society 1', tagline: 'Pink socks. Wonky swings. Serious banter. A friendly society for golfers who take the game lightly and the sausage rolls very seriously.', footer_blurb: 'A fictional society for fun, friendship and fairly flexible rules.' })) setSetting(db, k, v);
   const Y = now.getFullYear();
   const hash = users.hashPassword(DEMO_PASSWORD);
   // wipe baseline's empty season so ours are canonical
@@ -112,16 +112,16 @@ function seedDemo(db, { now = new Date(), log = () => {} } = {}) {
 
   // ---- fun (hand-measured) records
   const cr = db.prepare('INSERT INTO custom_records(title,value,holder_user_id,holder_text,detail,icon,tint,sort) VALUES (?,?,?,?,?,?,?,?)');
-  cr.run('Longest drive', '312 yds', uid['Player 48'], null, '7th at Little Mudwick · downwind', 's-drive', '#fde1f2', 1);
-  cr.run('Most birdies in a round', '6', uid['Player 40'], null, 'Wobbly Pines · a good day', 's-spark', '#e6defa', 2);
+  cr.run('Longest drive', '312 yds', uid['Player 48'], null, '7th at Course 2 · downwind', 's-drive', '#fde1f2', 1);
+  cr.run('Most birdies in a round', '6', uid['Player 40'], null, 'Course 1 · a good day', 's-spark', '#e6defa', 2);
   cr.run('Longest putt holed', '62 ft', uid['Player 47'], null, '18th green · she meant to leave it short', 's-pin', '#d9fbe9', 3);
   cr.run('Most lost balls in a round', '14', uid['Player 53'], null, 'The pond now knows his name', 's-lost', '#fde1f2', 4);
 
   // ---- pending join requests for the admin queue
   const jr = db.prepare('INSERT INTO join_requests(name,email,password_hash,declared_index,home_course,message,invite_ok) VALUES (?,?,?,?,?,?,?)');
-  jr.run('Player 56', 'player56@example.test', hash, 17.2, 'Wobbly Pines', 'Player 47 said you were short of a fourth. I own pink socks.', 1);
+  jr.run('Player 56', 'player56@example.test', hash, 17.2, 'Course 1', 'Player 47 said you were short of a fourth. I own pink socks.', 1);
   jr.run('Player 57', 'player57@example.test', hash, null, null, 'New to golf but keen! No handicap yet.', 0);
-  jr.run('Player 58', 'player58@example.test', hash, 9.8, "St Fumble's Park", null, 0);
+  jr.run('Player 58', 'player58@example.test', hash, 9.8, "Course 3", null, 0);
 
   setSetting(db, 'est_text', `Est. ${Y - 12} · 18 holes of questionable decisions`);
   recomputeAll(db);

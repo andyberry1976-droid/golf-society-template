@@ -8,7 +8,7 @@
   <h2>Add a record</h2>
   <div class="cols2"><div class="fld"><label for="r-t">Title</label><input class="in" id="r-t" name="title" required maxlength="60" placeholder="Longest drive"></div><div class="fld"><label for="r-v">Value</label><input class="in" id="r-v" name="value" required maxlength="30" placeholder="312 yds"></div></div>
   <div class="cols2"><div class="fld"><label for="r-u">Holder (member)</label><select class="in" id="r-u" name="holder_user_id"><option value="">— not a member / type below —</option><% members.forEach(function(m){ %><option value="<%= m.id %>"><%= m.name %></option><% }) %></select></div><div class="fld"><label for="r-h">…or holder name</label><input class="in" id="r-h" name="holder_text" maxlength="60"></div></div>
-  <div class="fld"><label for="r-d">Details</label><input class="in" id="r-d" name="detail" maxlength="160" placeholder="7th at Little Mudwick · downwind"></div>
+  <div class="fld"><label for="r-d">Details</label><input class="in" id="r-d" name="detail" maxlength="160" placeholder="7th at Course 2 · downwind"></div>
   <div class="cols2"><div class="fld"><label for="r-i">Icon</label><select class="in" id="r-i" name="icon"><% icons.forEach(function(i){ %><option value="<%= i %>"><%= i.replace('s-','') %></option><% }) %></select></div><div class="fld"><label for="r-c">Colour</label><select class="in" id="r-c" name="tint"><% tints.forEach(function(c,i){ %><option value="<%= c %>">Tint <%= i+1 %></option><% }) %></select></div></div>
   <button class="btn btn-pk" type="submit">Add record</button>
 </form>

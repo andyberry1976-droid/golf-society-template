@@ -22,8 +22,8 @@ function monthlyFixture() {
   addEvent(db, { season, course, title: 'Future', date: '2026-09-01', status: 'scheduled' });
   const base = { players: ids.map((id, i) => ({ user_id: id, name: `Player ${i + 1}`, price: 5 })) };
   const names = base.players.map((p) => p.name);
-  assert.ok(FA.addTeam(db, 2026, { manager_name: 'Gaz', team_name: 'Gaz Lads', picks: names, captain: 'Player 2' }, base, FL.RULES).ok);
-  assert.ok(FA.addTeam(db, 2026, { manager_name: 'Manager Two', team_name: 'Second Squad', picks: names, captain: 'Player 1' }, base, FL.RULES).ok);
+  assert.ok(FA.addTeam(db, 2026, { manager_name: 'Manager 1', team_name: 'Team 1', picks: names, captain: 'Player 2' }, base, FL.RULES).ok);
+  assert.ok(FA.addTeam(db, 2026, { manager_name: 'Manager 2', team_name: 'Team 2', picks: names, captain: 'Player 1' }, base, FL.RULES).ok);
   return { db, a, b, ids };
 }
 
@@ -43,18 +43,18 @@ test('eventPoints: a hole in one adds +25 on top of the usual points, and two ac
 test('monthly totals stay 214 / 202 when no Triple Captain chip is used', () => {
   const { db } = monthlyFixture();
   const m = FL.monthly(db, 2026, FA.teams(db, 2026));
-  assert.deepEqual(m.grid.map((x) => [x.pos, x.team.team_name, x.total]), [[1, 'Gaz Lads', 214], [2, 'Second Squad', 202]]);
+  assert.deepEqual(m.grid.map((x) => [x.pos, x.team.team_name, x.total]), [[1, 'Team 1', 214], [2, 'Team 2', 202]]);
   assert.equal(m.grid[0].tripleMonth, null);
   assert.equal(m.grid[1].tripleLabel, null);
 });
 
 test('monthly: Triple Captain on the March event triples the captain that event only (×3, not ×2)', () => {
   const { db, a } = monthlyFixture();
-  const gaz = FA.teams(db, 2026).find((t) => t.team_name === 'Gaz Lads');
-  db.prepare("UPDATE fantasy_teams SET triple_event_id=?, triple_set_at='2026-03-01T09:00' WHERE id=?").run(a, gaz.id);
+  const t1 = FA.teams(db, 2026).find((t) => t.team_name === 'Team 1');
+  db.prepare("UPDATE fantasy_teams SET triple_event_id=?, triple_set_at='2026-03-01T09:00' WHERE id=?").run(a, t1.id);
   const m = FL.monthly(db, 2026, FA.teams(db, 2026));
-  const g = m.grid.find((x) => x.team.team_name === 'Gaz Lads');
-  const other = m.grid.find((x) => x.team.team_name === 'Second Squad');
+  const g = m.grid.find((x) => x.team.team_name === 'Team 1');
+  const other = m.grid.find((x) => x.team.team_name === 'Team 2');
   assert.equal(g.months[2], 134, 'March: captain 25×3 instead of 25×2 (+25)');
   assert.equal(g.months[5], 105, 'June stays doubled');
   assert.equal(g.total, 239);
@@ -62,7 +62,7 @@ test('monthly: Triple Captain on the March event triples the captain that event 
   assert.equal(g.tripleLabel, 'March Medal');
   assert.equal(other.total, 202, 'the other team is unchanged');
   assert.equal(other.tripleMonth, null);
-  const sq = m.squads.find((s) => s.team.team_name === 'Gaz Lads');
+  const sq = m.squads.find((s) => s.team.team_name === 'Team 1');
   const p2 = sq.players.find((p) => p.name === 'Player 2');
   assert.equal(p2.months[2], 75);
   assert.equal(p2.months[5], 56);
@@ -76,7 +76,7 @@ test('setChip: can set or change before the tee time; cannot set after it; canno
   db.prepare("UPDATE events SET tee_time='10:00' WHERE id IN (?,?)").run(e1, e2);
   const base = { players: ids.map((id, i) => ({ user_id: id, name: `Player ${i + 1}`, price: 5 })) };
   const names = base.players.map((p) => p.name);
-  assert.ok(FA.addTeam(db, 2026, { manager_name: 'Gaz', team_name: 'Gaz Lads', picks: names, captain: 'Player 1' }, base, FL.RULES).ok);
+  assert.ok(FA.addTeam(db, 2026, { manager_name: 'Manager 1', team_name: 'Team 1', picks: names, captain: 'Player 1' }, base, FL.RULES).ok);
   const team = FA.getTeam(db, 2026, FA.teams(db, 2026)[0].id);
   const ev = (id) => ({ id, event_date: id === e1 ? '2027-03-01' : '2027-06-01', tee_time: '10:00' });
 
@@ -133,7 +133,7 @@ async function site() {
     const id = users.createUser(db, { name, email, passwordHash: users.hashPassword('password-123'), index: 18, joinedOn: '2025-01-01' });
     db.prepare('UPDATE users SET role=?, username=? WHERE id=?').run(role, username, id); return id;
   };
-  const ids = { admin: mk('Player Admin', 'pa@t.example', 'admin', null), a: mk('Player One', 'p1@t.example', 'member', 'player1') };
+  const ids = { admin: mk('Player Admin', 'pa@t.example', 'admin', null), a: mk('Player 1', 'p1@t.example', 'member', 'player1') };
   const { P } = prices(db);
   assert.equal(P.season, FL.MEMBER_TEAM_SEASON);
   const byPrice = FA.pool(db, P.season, P).slice().sort((a, b) => a.price - b.price || a.name.localeCompare(b.name));
@@ -171,7 +171,7 @@ test('my-team shows the Triple Captain selector; a set chip appears on the publi
   try {
     const c = await s.login('player1');
     const five = s.cheap(5);
-    let r = await post(c, '/fantasy-league/my-team', { _csrf: await tok(c, '/fantasy-league/my-team'), team_name: 'Fairway Five', picks: five, captain: five[0] });
+    let r = await post(c, '/fantasy-league/my-team', { _csrf: await tok(c, '/fantasy-league/my-team'), team_name: 'Team 3', picks: five, captain: five[0] });
     assert.equal(r.status, 302);
     const page = await c.get('/fantasy-league/my-team');
     assert.equal(page.status, 200);

@@ -63,7 +63,7 @@ test('prize money: admin-only entry, validation, ties and splits, totals, leader
     // CSRF required
     r = await adm.req('POST', `/admin/prizes/events/${e1}/lines`, { form: { kind: 'ntp', amount: '10', winner_name: 'X' } }); assert.equal(r.status, 403);
     assert.equal(db.prepare('SELECT COUNT(*) n FROM prize_lines').get().n, 0);
-    // admin pages; winner suggested from results (1st = Alf)
+    // admin pages; winner suggested from results (1st = Player 64)
     r = await adm.get('/admin/prizes'); assert.equal(r.status, 200); assert.match(r.text_, /Spring Swing/); assert.match(r.text_, /Algarve Tour/); assert.doesNotMatch(r.text_, /Opener 2028/);
     assert.match(r.text_, new RegExp(`href="/admin/events/${e1}/edit#prize-money"`), 'overview links to the event');
     r = await adm.get(`/admin/prizes/events/${e1}`); assert.equal(r.status, 302); assert.equal(r.headers.get('location'), `/admin/events/${e1}/edit#prize-money`);
@@ -92,7 +92,7 @@ test('prize money: admin-only entry, validation, ties and splits, totals, leader
     // seasons before the start season are refused
     await bad(`/admin/prizes/events/${old}/lines`, { kind: 'ntp', amount: '5', winner_name: 'Player 95' }, /starts with the 2027 season/);
     assert.equal(db.prepare('SELECT COUNT(*) n FROM prize_lines').get().n, 0);
-    // e1: 1st £40 Alf, tied 2nd £30 split Bob + typed guest, NTP 7th £10 Alf, NTP (no hole) £5 Bob, longest drive £7.50 guest
+    // e1: 1st £40 Player 64, tied 2nd £30 split Player 65 + typed guest, NTP 7th £10 Player 64, NTP (no hole) £5 Player 65, longest drive £7.50 guest
     const add = (ev, form) => adm.post(`/admin/prizes/events/${ev}/lines`, form);
     assert.equal((await add(e1, { kind: 'place', position: '1', amount: '40', w_user: String(ids.a), w_name: '', split: '1' })).status, 302);
     const tie = new URLSearchParams({ _csrf: await adm.csrf(), kind: 'place', position: '2', amount: '30.01', split: '1' }); for (const u of [String(ids.b), '', '']) tie.append('w_user', u); for (const n of ['', 'Player 63', '']) tie.append('w_name', n);
@@ -102,13 +102,13 @@ test('prize money: admin-only entry, validation, ties and splits, totals, leader
     assert.equal((await add(e1, { kind: 'ntp', amount: '5', user_id: String(ids.b) })).status, 302);
     r = await add(e1, { kind: 'other', label: 'Longest drive', amount: '7.50', winner_name: 'player 63', back: 'results' }); assert.equal(r.status, 302);
     assert.equal(r.headers.get('location'), `/admin/events/${e1}/results#prize-money`, 'saved from the results page: back to it');
-    // e2: tie for 1st without split = each gets the full amount; NTP Alf
+    // e2: tie for 1st without split = each gets the full amount; NTP Player 64
     const tie2 = new URLSearchParams({ _csrf: await adm.csrf(), kind: 'place', position: '1', amount: '20' }); for (const u of [String(ids.a), String(ids.b)]) tie2.append('w_user', u); tie2.append('w_name', ''); tie2.append('w_name', '');
     assert.equal((await adm.req('POST', `/admin/prizes/events/${e2}/lines`, { form: tie2 })).status, 302);
     assert.equal(db.prepare('SELECT SUM(amount_pence) s FROM prize_lines WHERE event_id=?').get(e2).s, 4000);
     // 2028 event is in its own year
     assert.equal((await add(e3, { kind: 'place', position: '1', amount: '100', user_id: String(ids.mem), w_user: String(ids.mem) })).status, 302);
-    // totals, leaderboard and ties (2027): Alf 40+10+20=70 (3), Bob 15.01+5+20=40.01 (3), Gary 15+7.50=22.50 (2)
+    // totals, leaderboard and ties (2027): Player 64 40+10+20=70 (3), Player 65 15.01+5+20=40.01 (3), guest 15+7.50=22.50 (2)
     const P = PZ.season(db, 2027);
     assert.equal(P.total, 4000 + 3001 + 1000 + 500 + 750 + 4000); assert.equal(P.prizes, 8);
     assert.deepEqual(P.board.map((p) => [p.name, p.total, p.count, p.pos]), [['Player 64', 7000, 3, 1], ['Player 65', 4001, 3, 2], ['Player 63', 2250, 2, 3]]);

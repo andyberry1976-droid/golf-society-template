@@ -5,7 +5,7 @@
    "name": "Player 38",
    "nick": "P38",
    "hcp": 4.2,
-   "home": "Wobbly Pines",
+   "home": "Course 1",
    "joined": 2014
   },
   {
@@ -13,7 +13,7 @@
    "name": "Player 39",
    "nick": "P39",
    "hcp": 5.5,
-   "home": "Little Mudwick Links",
+   "home": "Course 2",
    "joined": 2021
   },
   {
@@ -21,7 +21,7 @@
    "name": "Player 40",
    "nick": "P40",
    "hcp": 7.1,
-   "home": "St Fumble's Park",
+   "home": "Course 3",
    "joined": 2019
   },
   {
@@ -29,7 +29,7 @@
    "name": "Player 41",
    "nick": "P41",
    "hcp": 8.3,
-   "home": "Wobbly Pines",
+   "home": "Course 1",
    "joined": 2017
   },
   {
@@ -37,7 +37,7 @@
    "name": "Player 42",
    "nick": "P42",
    "hcp": 9.6,
-   "home": "Bunkerton Hall",
+   "home": "Course 4",
    "joined": 2015
   },
   {
@@ -45,7 +45,7 @@
    "name": "Player 43",
    "nick": "P43",
    "hcp": 10.9,
-   "home": "Little Mudwick Links",
+   "home": "Course 2",
    "joined": 2022
   },
   {
@@ -53,7 +53,7 @@
    "name": "Player 44",
    "nick": "P44",
    "hcp": 12.2,
-   "home": "St Fumble's Park",
+   "home": "Course 3",
    "joined": 2020
   },
   {
@@ -61,7 +61,7 @@
    "name": "Player 45",
    "nick": "P45",
    "hcp": 13.5,
-   "home": "Bunkerton Hall",
+   "home": "Course 4",
    "joined": 2018
   },
   {
@@ -69,7 +69,7 @@
    "name": "Player 46",
    "nick": "P46",
    "hcp": 14.8,
-   "home": "Wobbly Pines",
+   "home": "Course 1",
    "joined": 2016
   },
   {
@@ -77,7 +77,7 @@
    "name": "Player 47",
    "nick": "P47",
    "hcp": 15.6,
-   "home": "Little Mudwick Links",
+   "home": "Course 2",
    "joined": 2014
   },
   {
@@ -85,7 +85,7 @@
    "name": "Player 48",
    "nick": "P48",
    "hcp": 16.7,
-   "home": "Wobbly Pines",
+   "home": "Course 1",
    "joined": 2021
   },
   {
@@ -93,7 +93,7 @@
    "name": "Player 49",
    "nick": "P49",
    "hcp": 17.4,
-   "home": "St Fumble's Park",
+   "home": "Course 3",
    "joined": 2019
   },
   {
@@ -101,7 +101,7 @@
    "name": "Player 50",
    "nick": "P50",
    "hcp": 18.3,
-   "home": "Bunkerton Hall",
+   "home": "Course 4",
    "joined": 2017
   },
   {
@@ -109,7 +109,7 @@
    "name": "Player 51",
    "nick": "P51",
    "hcp": 19.9,
-   "home": "Little Mudwick Links",
+   "home": "Course 2",
    "joined": 2015
   },
   {
@@ -117,7 +117,7 @@
    "name": "Player 52",
    "nick": "P52",
    "hcp": 21.4,
-   "home": "Wobbly Pines",
+   "home": "Course 1",
    "joined": 2022
   },
   {
@@ -125,7 +125,7 @@
    "name": "Player 53",
    "nick": "P53",
    "hcp": 22.6,
-   "home": "St Fumble's Park",
+   "home": "Course 3",
    "joined": 2020
   },
   {
@@ -133,7 +133,7 @@
    "name": "Player 54",
    "nick": "P54",
    "hcp": 24.0,
-   "home": "Bunkerton Hall",
+   "home": "Course 4",
    "joined": 2018
   },
   {
@@ -141,7 +141,7 @@
    "name": "Player 55",
    "nick": "P55",
    "hcp": 26.1,
-   "home": "Little Mudwick Links",
+   "home": "Course 2",
    "joined": 2016
   }
  ],

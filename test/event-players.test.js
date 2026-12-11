@@ -69,8 +69,8 @@ test('HTTP: captain adds and removes players; confirm warns about scores; audite
   const db = demo();
   const app = await startApp(db);
   try {
-    const cap = new Client(app.base); await cap.login('captain@example.test', 'flamingo-demo-1');
-    const mem = new Client(app.base); await mem.login('member@example.test', 'flamingo-demo-1');
+    const cap = new Client(app.base); await cap.login('captain@example.test', 'society-demo-1');
+    const mem = new Client(app.base); await mem.login('member@example.test', 'society-demo-1');
     const up = db.prepare("SELECT id FROM events WHERE status='scheduled' ORDER BY event_date LIMIT 1").get().id;
     const done = db.prepare("SELECT event_id id FROM results GROUP BY event_id ORDER BY event_id LIMIT 1").get().id;
     const page = await cap.get(`/admin/events/${done}/edit`);
@@ -122,8 +122,8 @@ test('Manage players is discoverable: public event page, admin list, results pag
   const db = demo();
   const app = await startApp(db);
   try {
-    const cap = new Client(app.base); await cap.login('captain@example.test', 'flamingo-demo-1');
-    const mem = new Client(app.base); await mem.login('member@example.test', 'flamingo-demo-1');
+    const cap = new Client(app.base); await cap.login('captain@example.test', 'society-demo-1');
+    const mem = new Client(app.base); await mem.login('member@example.test', 'society-demo-1');
     const id = db.prepare("SELECT event_id id FROM results GROUP BY event_id LIMIT 1").get().id;
     const link = new RegExp(`/admin/events/${id}/edit#players`);
     assert.match((await cap.get(`/events/${id}`)).text_, link);

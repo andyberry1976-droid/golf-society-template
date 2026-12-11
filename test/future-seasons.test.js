@@ -14,7 +14,7 @@ test('season pickers offer every year up to this year + 5; saving a future year 
   const db = open(':memory:'); seedDemo(db);
   const app = await startApp(db);
   try {
-    const adm = new Client(app.base); await adm.login('admin@example.test', 'flamingo-demo-1');
+    const adm = new Client(app.base); await adm.login('admin@example.test', 'society-demo-1');
     for (const p of ['/admin/events/new', '/admin/tournaments', '/admin/matchplay']) {
       const t = (await adm.get(p)).text_;
       assert.match(t, new RegExp(`value="new:${y + 5}"`), p); assert.match(t, new RegExp(`${y + 1} \\(new season\\)|<option value="\\d+"[^>]*>${y + 1}<`), p);

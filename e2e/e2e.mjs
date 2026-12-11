@@ -44,7 +44,7 @@ try {
   await visitor.fill('[name=password]', PAT.password);
   await visitor.fill('[name=password2]', PAT.password);
   await visitor.fill('[name=handicap]', '20.0');
-  await visitor.fill('[name=home_course]', 'Pinecrest GC');
+  await visitor.fill('[name=home_course]', 'Course 5');
   await visitor.fill('[name=invite_code]', 'CHANGEME');
   await click(visitor, 'button:has-text("Send my application")');
   match(await visitor.innerText('body'), /application|request|thanks/i);
@@ -156,7 +156,7 @@ try {
   for (const [d, ags] of [['2026-09-05', 84], ['2026-09-19', 82]]) {
     await go(admin, `/admin/members/${patBefore.id}`);
     await admin.fill('form[action$="/extra-round"] [name=played_on]', d);
-    await admin.fill('form[action$="/extra-round"] [name=course_name]', 'Pinecrest GC');
+    await admin.fill('form[action$="/extra-round"] [name=course_name]', 'Course 5');
     await admin.fill('form[action$="/extra-round"] [name=ags]', String(ags));
     await admin.fill('form[action$="/extra-round"] [name=rating]', '70.5');
     await admin.fill('form[action$="/extra-round"] [name=slope]', '125');
@@ -193,12 +193,12 @@ try {
   ok('admin creates a new award type');
   await admin.selectOption('#g-t', { label: 'Pink Socks of the Year' });
   await admin.selectOption('#g-u', { label: PAT.name });
-  await admin.fill('#g-c', 'Debut win in a pair of flamingo-pink socks.');
+  await admin.fill('#g-c', 'Debut win in a pair of bright pink socks.');
   await click(admin, 'button:has-text("Give award")');
   await go(admin, '/awards');
   const aw = await admin.innerText('body');
   match(aw, /Pink Socks of the Year/);
-  match(aw, /flamingo-pink socks/);
+  match(aw, /bright pink socks/);
   ok('award granted for the current season and visible publicly');
   await go(admin, `/players/${patBefore.id}`);
   match(await admin.innerText('body'), /Pink Socks of the Year/);

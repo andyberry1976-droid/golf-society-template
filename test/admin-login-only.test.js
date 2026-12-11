@@ -19,11 +19,11 @@ test('admin-only sign-in (Demo): members/captains refused, no My account / Log i
     assert.equal((await anon.get('/join')).status, 404);
     assert.equal((await anon.get('/login')).status, 200);
     for (const who of ['captain', 'member']) {
-      const c = new Client(app.base); assert.equal((await c.login(`${who}@example.test`, 'flamingo-demo-1')).status, 401, who);
+      const c = new Client(app.base); assert.equal((await c.login(`${who}@example.test`, 'society-demo-1')).status, 401, who);
       assert.equal((await c.get('/account')).status === 200, false, who);
       assert.notEqual((await c.get('/admin')).status, 200, who);
     }
-    const adm = new Client(app.base); await adm.login('admin@example.test', 'flamingo-demo-1');
+    const adm = new Client(app.base); await adm.login('admin@example.test', 'society-demo-1');
     const a = (await adm.get('/')).text_;
     assert.doesNotMatch(a, /My account/); assert.match(a, /Log out/); assert.match(a, /href="\/admin"/);
     assert.equal((await adm.get('/admin')).status, 200);

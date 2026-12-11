@@ -33,7 +33,7 @@ test('birthdays section retired from the public site; admin DOB edit and data ke
   try {
     const anon = new Client(app.base);
     const u = db.prepare("SELECT * FROM users WHERE status='active' AND role<>'admin' LIMIT 1").get();
-    const adm = new Client(app.base); await adm.login('admin@example.test', 'flamingo-demo-1');
+    const adm = new Client(app.base); await adm.login('admin@example.test', 'society-demo-1');
     const [, m, d] = B.londonToday().split('-');
     const base = { name: u.name, email: u.email, nickname: u.nickname || '', home_course: u.home_course || '', role: u.role, status: 'active', achievements: u.achievements || '', lowest_index: u.lowest_index ?? '' };
     assert.equal((await adm.post('/admin/members/' + u.id, { ...base, date_of_birth: 'nonsense' })).status, 422);

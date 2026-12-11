@@ -2,7 +2,7 @@
 const path = require('path');
 const crypto = require('crypto');
 
-const DEMO_PASSWORD = 'flamingo-demo-1';
+const DEMO_PASSWORD = 'society-demo-1';
 
 /**
  * EXTRA_ADMIN_EMAIL / EXTRA_ADMIN_PASSWORD / EXTRA_ADMIN_NAME, plus EXTRA_ADMIN_2_…, EXTRA_ADMIN_3_… up to 9.

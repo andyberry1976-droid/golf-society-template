@@ -21,7 +21,7 @@ test('features: Demo seed has RSVPs off; toggling hides nav, 404s and restores',
   const app = await startApp(db);
   try {
     const anon = new Client(app.base);
-    const adm = new Client(app.base); await adm.login('admin@example.test', 'flamingo-demo-1');
+    const adm = new Client(app.base); await adm.login('admin@example.test', 'society-demo-1');
     // RSVP off: no buttons, counts or waitlist
     for (const c of [anon, adm]) {
       const e = await c.get(`/events/${ev}`);

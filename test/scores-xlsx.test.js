@@ -57,7 +57,7 @@ test('plan: unknown player gets suggestions; bad numbers and bad event id are er
 test('HTTP: export → add a player + edit a score → preview → confirm; field, results, standings, audit; nothing removed', async () => {
   const db = seeded(); const app = await startApp(db);
   try {
-    const cap = new Client(app.base); await cap.login('admin@example.test', 'flamingo-demo-1');
+    const cap = new Client(app.base); await cap.login('admin@example.test', 'society-demo-1');
     const ev = pickEvent(db); const who = outsider(db, ev);
     const page = (await cap.get(`/events/${ev}`)).text_;
     assert.match(page, new RegExp(`/admin/events/${ev}/scores.xlsx`)); assert.match(page, /Import players &amp; scores/);
@@ -94,7 +94,7 @@ test('HTTP: export → add a player + edit a score → preview → confirm; fiel
 test('HTTP: errors block the import; members get 403', async () => {
   const db = seeded(); const app = await startApp(db);
   try {
-    const cap = new Client(app.base); await cap.login('admin@example.test', 'flamingo-demo-1');
+    const cap = new Client(app.base); await cap.login('admin@example.test', 'society-demo-1');
     const ev = pickEvent(db);
     const buf = await edit((await download(cap, `/admin/events/${ev}/scores.xlsx`)).buf, (ws, col) => { const r = firstEmpty(ws, col); ws.getRow(r).getCell(col.Player).value = 'Player 73'; ws.getRow(r).getCell(col.Gross).value = 88; });
     const before = snap(db); const up = await upload(cap, buf);
@@ -102,7 +102,7 @@ test('HTTP: errors block the import; members get 403', async () => {
     assert.equal((await cap.post('/admin/scores/import/confirm', { token: tokenOf(up.text_) })).status, 422);
     assert.equal(snap(db), before);
     assert.equal((await upload(cap, Buffer.from('not a spreadsheet'))).status, 422);
-    const mem = new Client(app.base); await mem.login('member@example.test', 'flamingo-demo-1');
+    const mem = new Client(app.base); await mem.login('member@example.test', 'society-demo-1');
     assert.equal((await download(mem, `/admin/events/${ev}/scores.xlsx`)).status, 403);
     assert.equal((await mem.get('/admin/scores/import')).status, 403);
     assert.doesNotMatch((await mem.get(`/events/${ev}`)).text_, /scores\.xlsx/);

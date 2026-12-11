@@ -3,7 +3,7 @@
 /**
  * Scaffold a new society site from a config + spreadsheet import.
  *
- *   node scripts/new-society.js --slug fairway-flamingos --name "The Fairway Flamingos" \
+ *   node scripts/new-society.js --slug society-1 --name "Society 1" \
  *        [--from starter|<slug>|path/to/site.config.json] [--import book.xlsx | --import members.csv --import results.csv …]
  *        [--set branding.colors.primary=#225588 --set features.rsvp=false …] [--out sites] [--db /tmp/check.db] [--force]
  *

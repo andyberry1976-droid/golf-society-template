@@ -31,7 +31,7 @@ test('postgres persistence: seeds once, keeps admin edits and logins across rest
   try {
     let s = await boot(env);
     assert.match(s.log(), /Postgres is empty/); assert.match(s.log(), /seeded the Demo/);
-    const adm = new Client(base); await adm.login('admin@example.test', 'flamingo-demo-1');
+    const adm = new Client(base); await adm.login('admin@example.test', 'society-demo-1');
     let h = await adm.get('/handicaps'); assert.equal(h.status, 200); assert.match(h.text_, /Player 1/);
     // an admin edit: rename the society
     const page = await adm.get('/admin/settings'); assert.equal(page.status, 200);

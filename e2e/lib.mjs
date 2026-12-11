@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 
-export const DEMO_PASSWORD = 'flamingo-demo-1';
+export const DEMO_PASSWORD = 'society-demo-1';
 export const ACCOUNTS = {
   admin: 'admin@example.test',
   captain: 'captain@example.test',

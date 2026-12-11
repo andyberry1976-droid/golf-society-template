@@ -5,13 +5,13 @@ Only `society_name` is required; everything else has a default. See `society.exa
 
 | Key | Question | Default | Options / format |
 |---|---|---|---|
-| `society_name` | What's the society's full name? | — (required) | text, e.g. "The Sunny Hackers Golf Society" |
+| `society_name` | What's the society's full name? | — (required) | text, e.g. "Society 3 Golf Society" |
 | `short_name` | Short name for the menu, titles and messages? | name without "The" / "Golf Society" | text |
 | `slug` | Folder/id for the site? | made from the name | lowercase letters, digits, dashes (max 40) |
 | `hero_title` | Big title on the home page? | `society_name` | text |
 | `tagline` | One-line description on the home page? | starter text | text |
 | `footer_blurb` / `join_blurb` | Footer text / "Join us" text? | name / starter text | text |
-| `domain` | Website domain? | none | e.g. `sunnyhackers.co.uk` (written to `.env.example` as PUBLIC_URL) |
+| `domain` | Website domain? | none | e.g. `society3.example` (written to `.env.example` as PUBLIC_URL) |
 | `admin_email` | Admin's login email? | none (set ADMIN_EMAIL later) | email |
 | `admin_name` | Admin's display name? | "Society Admin" | text |
 | `colors` | Brand colours? | starter green/pink | `{ "primary", "primary_dark", "accent", "highlight", "ink", "background" }` as `#rrggbb` |

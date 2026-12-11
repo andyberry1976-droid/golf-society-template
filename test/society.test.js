@@ -163,9 +163,9 @@ test('new pages render; members cannot reach the comp admin', async () => {
     assert.match((await anon.get('/standings')).text_, /best 7 count/);
     assert.match((await anon.get('/hall-of-fame')).text_, /hole-in-one club/i);
     assert.doesNotMatch((await anon.get('/players/1')).text_, /Subs paid/);
-    const mem = new Client(app.base); await mem.login('member@example.test', 'flamingo-demo-1');
+    const mem = new Client(app.base); await mem.login('member@example.test', 'society-demo-1');
     assert.equal((await mem.get('/admin/comps')).status, 403);
-    const adm = new Client(app.base); await adm.login('admin@example.test', 'flamingo-demo-1');
+    const adm = new Client(app.base); await adm.login('admin@example.test', 'society-demo-1');
     const page = await adm.get('/admin/members');
     assert.equal(page.status, 200); assert.match(page.text_, /Unpaid/);
     const ev = addRelativeEvent(db, { days: -14, title: 'January Stableford', status: 'completed' });
@@ -191,7 +191,7 @@ test('handicap records page: ranked by current handicap, badges, subs for admins
     assert.ok(i > 0 && j > i, 'Player 1 (lowest) listed before Player 32');
     assert.match(r.text_, /Major ×8/); assert.match(r.text_, /Hole-in-one club/);
     assert.doesNotMatch(r.text_, /<th>Subs<\/th>/);
-    const adm = new Client(app.base); await adm.login('admin@example.test', 'flamingo-demo-1');
+    const adm = new Client(app.base); await adm.login('admin@example.test', 'society-demo-1');
     assert.match((await adm.get('/handicaps')).text_, /<th>Subs<\/th>/);
   } finally { await app.close(); }
 });

@@ -25,7 +25,7 @@ honours, awards, birthdays, subs, Excel import/export, backups, and a **configur
 ```bash
 npm install          # needs Node ≥ 20 (better-sqlite3 v11 ships prebuilt binaries for Node 20/22)
 npm run seed         # creates data/society.db with the Demo society (members and handicaps, no events)
-                     # node scripts/seed.js --reset --demo   -> the fictional Flamingos demo instead
+                     # node scripts/seed.js --reset --demo   -> the fictional Society 1 demo instead
 npm start            # http://localhost:3000   (PORT=3100 npm start to change)
 ```
 
@@ -33,9 +33,9 @@ npm start            # http://localhost:3000   (PORT=3100 npm start to change)
 
 | Role    | Email                                  | Password          |
 |---------|----------------------------------------|-------------------|
-| Admin   | `admin@example.test`       | `flamingo-demo-1` |
-| Captain | `captain@example.test`     | `flamingo-demo-1` |
-| Member  | `member@example.test`      | `flamingo-demo-1` |
+| Admin   | `admin@example.test`       | `society-demo-1` |
+| Captain | `captain@example.test`     | `society-demo-1` |
+| Member  | `member@example.test`      | `society-demo-1` |
 
 In the Demo seed these three logins are attached to real members as placeholders (admin = Admin,
 captain = Player 1, member = Player 8) — change emails/roles in *Admin → Members*. Every other member has a
@@ -50,7 +50,7 @@ A spreadsheet can be one `.xlsx` with sheets `Members`, `Courses`, `Events`, `Re
 named `members.csv`, `events.csv`, … (first row = headers; common header names such as HCP/Index, Venue,
 Points are recognised).
 
-Demo invite code for the join form: `CHANGEME`. The three Demo logins (and, with `--demo`, all 18 Flamingos
+Demo invite code for the join form: `CHANGEME`. The three Demo logins (and, with `--demo`, all 18 Society 1
 members) share the demo password above.
 Re-seed at any time with `npm run seed -- --reset` (wipes the database!).
 `npm run seed -- --blank` creates an empty society (baseline trophies, award types, current season) instead.
@@ -72,7 +72,7 @@ production unless `SEED_DEMO=true`.
 | `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` | – | Creates the first admin when the DB has no users. Password required in production |
 | `EXTRA_ADMIN_EMAIL`, `EXTRA_ADMIN_PASSWORD`, `EXTRA_ADMIN_NAME` | – | Optional extra admin login (e.g. for testing). Created on every start when no user has that email, so it survives a restart on a host with no persistent disk. Non-playing (hidden from players and leaderboards). Password must be 10+ characters. More: `EXTRA_ADMIN_2_EMAIL` … `EXTRA_ADMIN_9_…`. Optional per extra admin: `_USERNAME` (a username login that keeps admin powers, unlike admin-issued member usernames), `_MEMBER` (the name of an existing member to make the admin, instead of creating a new account; an existing password is kept) and `_PLAYS` (`1` playing, `0` non-playing; default non-playing for a new account) |
 | `TRUST_PROXY` | – | Set `1` behind Fly/Render/Railway/nginx/Caddy so secure cookies and rate-limit IPs work |
-| `SOCIETY_NAME` | The Fairway Flamingos Golf Society | Only used when creating a brand-new database; afterwards edit in *Admin → Settings* |
+| `SOCIETY_NAME` | Society 1 Golf Society | Only used when creating a brand-new database; afterwards edit in *Admin → Settings* |
 | `BCRYPT_ROUNDS` | `11` | bcrypt cost; tests use 4 |
 
 `.env` in the project root is loaded automatically (see `.env.example`). Real environment variables win.
@@ -377,9 +377,9 @@ Rule modules live in `src/rules/` (`handicap/society.js`, `handicap/whs.js`, `sc
 New society:
 
 ```bash
-npm run new-society -- --slug fairway-flamingos --name "The Fairway Flamingos Golf Society" \
-  --import their-sheet.xlsx --set features.rsvp=false --set branding.colors.primary=#225588 --db data/fairway-flamingos.db
-SITE=fairway-flamingos DATABASE_PATH=data/fairway-flamingos.db npm start
+npm run new-society -- --slug society-1 --name "Society 1 Golf Society" \
+  --import their-sheet.xlsx --set features.rsvp=false --set branding.colors.primary=#225588 --db data/society-1.db
+SITE=society-1 DATABASE_PATH=data/society-1.db npm start
 ```
 
 The spreadsheet can be one `.xlsx` with sheets `Members`, `Courses`, `Events`, `Results`, `Honours`, or CSVs named `members.csv`, `events.csv`, … (first row = headers; common header names such as HCP/Index, Venue, Points are recognised).
